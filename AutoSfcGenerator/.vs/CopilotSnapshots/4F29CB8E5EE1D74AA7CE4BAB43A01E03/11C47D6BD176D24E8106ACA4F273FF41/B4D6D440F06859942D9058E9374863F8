@@ -1,0 +1,79 @@
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using System.Collections.ObjectModel;
+using SampWpfApp3.Models;
+
+namespace SampWpfApp3.Models
+{
+    public enum ItemType
+    {
+        Unit,
+        Chain
+    }
+
+    // 必须使用 partial 才能配合 source generator
+    public partial class OpConItem : ObservableObject
+    {
+        [ObservableProperty]
+        private string _name;
+
+        [ObservableProperty]
+        //[NotifyPropertyChangedFor(nameof(Icon))] 
+        private ItemType _type;
+
+        // ------------------------------------------------
+        // 核心修改：时间作为字符串存储
+        // 每个节点都有独立的时间值
+        // ------------------------------------------------
+        [ObservableProperty]
+        private string _startTime = "36.9"; // 默认初始值
+
+        [ObservableProperty]
+        private string _stopTime = "92";  // 默认初始值
+
+        // ------------------------------------------------
+        // 新增参数：同样使用 [ObservableProperty]
+        // 这些值也会随着 Sequence 的切换而独立保存
+        // ------------------------------------------------
+        [ObservableProperty]
+        private string _startLine = "32";
+
+        [ObservableProperty]
+        private string _stopLine = "42";
+
+        [ObservableProperty]
+        private string _addLine = "";
+
+        [ObservableProperty]
+        private string _deleteLine = "";
+
+        [ObservableProperty]
+        private string _mermainFilter = "39";
+
+        [ObservableProperty]
+        private string _mermainCode = @"graph TD
+    %% Node Declarations
+    PrepareStart_1[PrepareStart]
+    SqS_Module1_Cg_1[SqS_Module1_Cg]
+    PrepareEnd_1[PrepareEnd]
+
+    %% Edge Declarations
+    PrepareStart_1 --> SqS_Module1_Cg_1
+    SqS_Module1_Cg_1 --> PrepareEnd_1
+
+";
+
+        [ObservableProperty]
+        private ObservableCollection<RelationsSummaryRow> _sequenceData = new()
+        {
+            new RelationsSummaryRow { Number = 1, ObjectNameActionIoName = "PrepareStart", Type = "5", RelationName = "PrepareStart", Instance =1,InputIndex ="0",Relations =1,StartTime =0,EndTime =10,RelType ="5",BMK ="PrepareStart",Comments ="Prepare Start",SourceId ="",OutputIndex="-1"},
+            new RelationsSummaryRow { Number = 2, ObjectNameActionIoName = "SqS_Module1_Cg", Type = "5", RelationName = "PrepareStart", Instance =1,InputIndex ="0",Relations =1,StartTime =10,EndTime =20,RelType ="5",BMK ="SqS_Module1_Cg",Comments ="Call sequence",SourceId ="",OutputIndex="-1" },
+            new RelationsSummaryRow { Number = 3, ObjectNameActionIoName = "PrepareEnd", Type = "5", RelationName = "SqS_Module1_Cg", Instance =1,InputIndex ="0",Relations =1,StartTime =20,EndTime =30,RelType ="5",BMK ="PrepareEnd",Comments ="Prepare End",SourceId ="",OutputIndex="-1" }
+        };
+
+        // 只读属性：根据类型决定图标
+        public string Icon => Type == ItemType.Unit ? "📁" : "🔗";
+
+        // 子节点集合
+        public ObservableCollection<OpConItem> Children { get; set; } = new();
+    }
+}

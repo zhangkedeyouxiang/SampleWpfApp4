@@ -1,0 +1,139 @@
+﻿using Microsoft.Extensions.Logging;
+using SampWpfApp3.Contracts.Services;
+using SampWpfApp3.Models;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace SampWpfApp3.Services
+{
+    public class AutomationService : IAutomationService
+    {
+        private readonly ILogger<AutomationService> _logger;
+
+        public AutomationService(ILogger<AutomationService> logger)
+        {
+            _logger = logger;
+        }
+        public async Task<bool> InitializeProjectAsync(string projectPath, string tempPlcPath, TwinCatIDEType twinCatTypeSel, Action<string> logCallback)
+        {
+            // 使用 Task.Run 确保在后台线程运行
+            return await Task.Run(() =>
+            {
+                logCallback($"[Automation] Calling tools to initialize project...");
+
+                string arguments = $"init \"{projectPath}\" \"{tempPlcPath}\"";
+
+                // 调用内部方法执行
+                bool success = ExecuteAutomator(arguments, twinCatTypeSel, logCallback);
+
+                if (success)
+                {
+                    logCallback("[Automation] Initialization successful!");
+                }
+                else
+                {
+                    logCallback("[Automation] Initialization failed.");
+                }
+
+                return success;
+            });
+        }
+
+        public async Task<bool> ImportProjectAsync( string sfcFilePath, string projectPath, TwinCatIDEType twinCatTypeSel, Action<string> logCallback,string targetSubFolder = null)
+        {
+            // 使用 Task.Run 确保在后台线程运行
+            return await Task.Run(() =>
+            {
+                logCallback($"[Automation] Calling tools to import project...");
+
+                string arguments = $"import \"{sfcFilePath}\" \"{projectPath}\" \"{targetSubFolder}\"";
+
+                // 调用内部方法执行
+                bool success = ExecuteAutomator(arguments, twinCatTypeSel, logCallback);
+
+                if (success)
+                {
+                    logCallback("[Automation] Import successful!");
+                }
+                else
+                {
+                    logCallback("[Automation] Import failed.");
+                }
+
+                return success;
+            });
+        }
+        private bool ExecuteAutomator(string arguments, TwinCatIDEType twinCatTypeSel, Action<string> logCallback)
+        {
+            try
+            {
+                // TODO: 修改为你真实的 exe 名字
+                string exeName ;
+                if (twinCatTypeSel == TwinCatIDEType.VS2019)
+                {
+                    exeName = "ConsoleApp2_19.exe";
+                }
+                else if (twinCatTypeSel == TwinCatIDEType.VS2013)
+                {
+                    exeName = "ConsoleApp2.exe";
+                }
+                else if (twinCatTypeSel == TwinCatIDEType.Shell)
+                {
+                    // 假设 TC2 也有对应的 exe，如果没有，可以给个默认值或报错
+                    exeName = "ConsoleApp2_tcXae.exe";
+                }
+                else
+                {
+                    // 默认情况
+                    exeName = "ConsoleApp2.exe";
+                    logCallback($"[WARNING] Unknown TwinCAT type '{twinCatTypeSel}', using default: {exeName}");
+                }
+                string exePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Tool", exeName);
+
+                if (!File.Exists(exePath))
+                {
+                    logCallback($"[ERROR] Tool not found at {exePath}");
+                    _logger.LogError("Tool not found at {Path}", exePath);
+                    return false;
+                }
+
+                var startInfo = new ProcessStartInfo
+                {
+                    FileName = exePath,
+                    Arguments = arguments,
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    CreateNoWindow = true
+                };
+
+                using (var process = Process.Start(startInfo))
+                {
+                    if (process == null) return false;
+
+                    // 同步读取输出 (简单起见)，并调用回调函数传回日志
+                    string output = process.StandardOutput.ReadToEnd();
+                    string error = process.StandardError.ReadToEnd();
+
+                    process.WaitForExit();
+
+                    if (!string.IsNullOrEmpty(output)) logCallback($"[TOOL]: {output}");
+                    if (!string.IsNullOrEmpty(error)) logCallback($"[TOOL ERROR]: {error}");
+
+                    return process.ExitCode == 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                logCallback($"[EXCEPTION]: {ex.Message}");
+                _logger.LogError(ex, "Error executing automator");
+                return false;
+            }
+        }
+    }
+}

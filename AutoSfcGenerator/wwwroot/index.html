@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mermaid 图形编辑器</title>
+<link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div id="hint" class="hint">
+    单击节点/连线可选中；双击可重命名；排版选项支持 Hierarchical (层级排版) 与 Adaptive (自适应上下文优化)；Manual 模式下可按住节点自由拖拽移动（切回 Auto 重置）；可启用/关闭背景网格；
+    选中节点可点击“切换节点类型”在矩形[]与菱形{}间切换；点击“🆔 显示节点ID”切换节点显示；点击“⚙ 编译检查”校验规范；
+    点击“连接模式”建立连线；按 Delete 键删除；Ctrl+Z 撤销、Ctrl+Y 重做。
+  </div>
+  <div id="diagram-container">
+    <div id="diagram">正在加载图形引擎...</div>
+  </div>
+
+  <script src="./js/vendor/mermaid.min.js"></script>
+  <script src="./js/editor.js"></script>
+</body>
+</html>

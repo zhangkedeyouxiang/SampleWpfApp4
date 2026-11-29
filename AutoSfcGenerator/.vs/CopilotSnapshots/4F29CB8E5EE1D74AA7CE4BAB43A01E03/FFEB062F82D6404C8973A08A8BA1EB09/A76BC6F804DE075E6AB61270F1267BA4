@@ -1,0 +1,100 @@
+﻿using SampWpfApp3.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Xml.Linq;
+
+namespace SampWpfApp3.Services
+{
+    public class OesXmlParserService
+    {
+        /// <summary>
+        /// Parses an XML string and returns a tree structure.
+        /// </summary>
+        public IEnumerable<OpConItem> ParseConfig(string xmlContent)
+        {
+            var doc = XDocument.Parse(xmlContent);
+            
+            // Get all Units containers under the root directory
+            var rootUnits = doc.Descendants("Units").FirstOrDefault();
+            
+            if (rootUnits == null) return new List<OpConItem>();
+
+            // Start recursively parsing the first-level Units under the root Units
+            return ParseUnitsRecursive(rootUnits);
+        }
+
+        /// <summary>
+        /// Recursively parses Unit nodes.
+        /// </summary>
+        private List<OpConItem> ParseUnitsRecursive(XElement unitsElement)
+        {
+            var items = new List<OpConItem>();
+
+            // Find direct Unit child nodes under the current node
+            var unitElements = unitsElement.Elements("Unit");
+
+            foreach (var unitXml in unitElements)
+            {
+                var unitName = unitXml.Attribute("name")?.Value ?? "Unknown Unit";
+                
+                var unitItem = new OpConItem
+                {
+                    Name = unitName,
+                    Type = ItemType.Unit
+                };
+
+                // 1. Parse ChainAnalysis under the current Unit (as a leaf node or child node)
+                var chains = ParseChains(unitXml);
+                foreach (var chain in chains)
+                {
+                    unitItem.Children.Add(chain);
+                }
+
+                // 2. Recursively find nested <Units> nodes inside the current Unit
+                var nestedUnitsContainer = unitXml.Element("Units");
+                if (nestedUnitsContainer != null)
+                {
+                    var nestedItems = ParseUnitsRecursive(nestedUnitsContainer);
+                    foreach (var nested in nestedItems)
+                    {
+                        unitItem.Children.Add(nested);
+                    }
+                }
+
+                items.Add(unitItem);
+            }
+
+            return items;
+        }
+
+        /// <summary>
+        /// Parses chainName in ChainAnalysis.
+        /// </summary>
+        private List<OpConItem> ParseChains(XElement unitXml)
+        {
+            var chainItems = new List<OpConItem>();
+            var chainAnalysis = unitXml.Element("ChainAnalysis");
+
+            if (chainAnalysis != null)
+            {
+                // Find all descendant nodes with the chainName attribute (ModeChain, CommandChain, SubChain, etc.)
+                // Ignore hierarchy, as long as it is under ChainAnalysis and has the chainName attribute
+                var chainElements = chainAnalysis.Descendants()
+                                                 .Where(x => x.Attribute("chainName") != null);
+
+                foreach (var chain in chainElements)
+                {
+                    chainItems.Add(new OpConItem
+                    {
+                        Name = chain.Attribute("chainName")?.Value,
+                        Type = ItemType.Chain
+                    });
+                }
+            }
+            return chainItems;
+        }
+    }
+}

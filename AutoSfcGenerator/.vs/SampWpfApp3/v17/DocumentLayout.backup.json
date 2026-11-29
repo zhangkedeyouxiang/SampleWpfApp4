@@ -1,0 +1,292 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|c:\\project\\automationinterface\\program\\samplewpfapp3\\sampwpfapp3\\helpers\\sfcpougenerator.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|solutionrelative:helpers\\sfcpougenerator.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|c:\\project\\automationinterface\\program\\samplewpfapp3\\sampwpfapp3\\services\\helpers\\sfcgenerator.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|solutionrelative:services\\helpers\\sfcgenerator.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|c:\\project\\automationinterface\\program\\samplewpfapp3\\sampwpfapp3\\services\\sfcgenerateservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|solutionrelative:services\\sfcgenerateservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|c:\\project\\automationinterface\\program\\samplewpfapp3\\sampwpfapp3\\services\\helpers\\synchronizedgraphmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|solutionrelative:services\\helpers\\synchronizedgraphmanager.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|c:\\project\\automationinterface\\program\\samplewpfapp3\\sampwpfapp3\\services\\helpers\\ctsanalyzer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|solutionrelative:services\\helpers\\ctsanalyzer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|c:\\project\\automationinterface\\program\\samplewpfapp3\\sampwpfapp3\\helpers\\sfcgeneratetool.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|solutionrelative:helpers\\sfcgeneratetool.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|c:\\project\\automationinterface\\program\\samplewpfapp3\\sampwpfapp3\\helpers\\frameextensions.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|solutionrelative:helpers\\frameextensions.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|c:\\project\\automationinterface\\program\\samplewpfapp3\\sampwpfapp3\\helpers\\mermaidgeneratetable.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|solutionrelative:helpers\\mermaidgeneratetable.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|c:\\project\\automationinterface\\program\\samplewpfapp3\\sampwpfapp3\\helpers\\modxdataextractor.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|solutionrelative:helpers\\modxdataextractor.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|c:\\project\\automationinterface\\program\\samplewpfapp3\\sampwpfapp3\\models\\configmodels.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|solutionrelative:models\\configmodels.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|c:\\project\\automationinterface\\program\\samplewpfapp3\\sampwpfapp3\\models\\apptheme.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|solutionrelative:models\\apptheme.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|c:\\project\\automationinterface\\program\\samplewpfapp3\\sampwpfapp3\\models\\appconfig.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|solutionrelative:models\\appconfig.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|c:\\project\\automationinterface\\program\\samplewpfapp3\\sampwpfapp3\\models\\twincattype.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|solutionrelative:models\\twincattype.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|c:\\project\\automationinterface\\program\\samplewpfapp3\\sampwpfapp3\\models\\analysisdatamodels.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|solutionrelative:models\\analysisdatamodels.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|c:\\project\\automationinterface\\program\\samplewpfapp3\\sampwpfapp3\\models\\mermaidgraphgeneratemodels.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|solutionrelative:models\\mermaidgraphgeneratemodels.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|c:\\project\\automationinterface\\program\\samplewpfapp3\\sampwpfapp3\\readme.md||{EFC0BB08-EA7D-40C6-A696-C870411A895B}",
+      "RelativeMoniker": "D:0:0:{F17C94F6-2A1A-A436-4350-E09B2383EEBE}|SampWpfApp3.csproj|solutionrelative:readme.md||{EFC0BB08-EA7D-40C6-A696-C870411A895B}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "SfcPouGenerator.cs",
+              "DocumentMoniker": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Helpers\\SfcPouGenerator.cs",
+              "RelativeDocumentMoniker": "Helpers\\SfcPouGenerator.cs",
+              "ToolTip": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Helpers\\SfcPouGenerator.cs",
+              "RelativeToolTip": "Helpers\\SfcPouGenerator.cs",
+              "ViewState": "AgIAAM8CAAAAAAAAAAAawOICAAA0AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-09T01:54:45.345Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "SfcGenerator.cs",
+              "DocumentMoniker": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Services\\Helpers\\SfcGenerator.cs",
+              "RelativeDocumentMoniker": "Services\\Helpers\\SfcGenerator.cs",
+              "ToolTip": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Services\\Helpers\\SfcGenerator.cs",
+              "RelativeToolTip": "Services\\Helpers\\SfcGenerator.cs",
+              "ViewState": "AgIAAKoAAAAAAAAAAAAgwK0AAAAyAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-09T01:38:35.834Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "SynchronizedGraphManager.cs",
+              "DocumentMoniker": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Services\\Helpers\\SynchronizedGraphManager.cs",
+              "RelativeDocumentMoniker": "Services\\Helpers\\SynchronizedGraphManager.cs",
+              "ToolTip": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Services\\Helpers\\SynchronizedGraphManager.cs",
+              "RelativeToolTip": "Services\\Helpers\\SynchronizedGraphManager.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-09T01:38:34.951Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "CtsAnalyzer.cs",
+              "DocumentMoniker": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Services\\Helpers\\CtsAnalyzer.cs",
+              "RelativeDocumentMoniker": "Services\\Helpers\\CtsAnalyzer.cs",
+              "ToolTip": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Services\\Helpers\\CtsAnalyzer.cs",
+              "RelativeToolTip": "Services\\Helpers\\CtsAnalyzer.cs",
+              "ViewState": "AgIAAGwAAAAAAAAAAAAYwAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-09T01:38:28.435Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "SfcGenerateService.cs",
+              "DocumentMoniker": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Services\\SfcGenerateService.cs",
+              "RelativeDocumentMoniker": "Services\\SfcGenerateService.cs",
+              "ToolTip": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Services\\SfcGenerateService.cs",
+              "RelativeToolTip": "Services\\SfcGenerateService.cs",
+              "ViewState": "AgIAAA0AAAAAAAAAAAAQwBcAAAANAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-09T01:35:00.086Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "FrameExtensions.cs",
+              "DocumentMoniker": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Helpers\\FrameExtensions.cs",
+              "RelativeDocumentMoniker": "Helpers\\FrameExtensions.cs",
+              "ToolTip": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Helpers\\FrameExtensions.cs",
+              "RelativeToolTip": "Helpers\\FrameExtensions.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-09T01:34:27.583Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
+              "Title": "MermaidGenerateTable.cs",
+              "DocumentMoniker": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Helpers\\MermaidGenerateTable.cs",
+              "RelativeDocumentMoniker": "Helpers\\MermaidGenerateTable.cs",
+              "ToolTip": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Helpers\\MermaidGenerateTable.cs",
+              "RelativeToolTip": "Helpers\\MermaidGenerateTable.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-09T01:34:26.874Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 8,
+              "Title": "ModxDataExtractor.cs",
+              "DocumentMoniker": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Helpers\\ModxDataExtractor.cs",
+              "RelativeDocumentMoniker": "Helpers\\ModxDataExtractor.cs",
+              "ToolTip": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Helpers\\ModxDataExtractor.cs",
+              "RelativeToolTip": "Helpers\\ModxDataExtractor.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-09T01:34:25.909Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "SfcGenerateTool.cs",
+              "DocumentMoniker": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Helpers\\SfcGenerateTool.cs",
+              "RelativeDocumentMoniker": "Helpers\\SfcGenerateTool.cs",
+              "ToolTip": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Helpers\\SfcGenerateTool.cs",
+              "RelativeToolTip": "Helpers\\SfcGenerateTool.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-09T01:34:17.314Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 10,
+              "Title": "AppTheme.cs",
+              "DocumentMoniker": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Models\\AppTheme.cs",
+              "RelativeDocumentMoniker": "Models\\AppTheme.cs",
+              "ToolTip": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Models\\AppTheme.cs",
+              "RelativeToolTip": "Models\\AppTheme.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-09T01:32:35.293Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 12,
+              "Title": "TwinCatType.cs",
+              "DocumentMoniker": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Models\\TwinCatType.cs",
+              "RelativeDocumentMoniker": "Models\\TwinCatType.cs",
+              "ToolTip": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Models\\TwinCatType.cs",
+              "RelativeToolTip": "Models\\TwinCatType.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-09T01:33:54.744Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 13,
+              "Title": "AnalysisDataModels.cs",
+              "DocumentMoniker": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Models\\AnalysisDataModels.cs",
+              "RelativeDocumentMoniker": "Models\\AnalysisDataModels.cs",
+              "ToolTip": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Models\\AnalysisDataModels.cs",
+              "RelativeToolTip": "Models\\AnalysisDataModels.cs",
+              "ViewState": "AgIAAF0AAAAAAAAAAAAywAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-09T01:33:49.424Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 11,
+              "Title": "AppConfig.cs",
+              "DocumentMoniker": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Models\\AppConfig.cs",
+              "RelativeDocumentMoniker": "Models\\AppConfig.cs",
+              "ToolTip": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Models\\AppConfig.cs",
+              "RelativeToolTip": "Models\\AppConfig.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-09T01:33:46.33Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 9,
+              "Title": "ConfigModels.cs",
+              "DocumentMoniker": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Models\\ConfigModels.cs",
+              "RelativeDocumentMoniker": "Models\\ConfigModels.cs",
+              "ToolTip": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Models\\ConfigModels.cs",
+              "RelativeToolTip": "Models\\ConfigModels.cs",
+              "ViewState": "AgIAABgAAAAAAAAAAAAowAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-09T01:33:42.956Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 14,
+              "Title": "MermaidGraphGenerateModels.cs",
+              "DocumentMoniker": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Models\\MermaidGraphGenerateModels.cs",
+              "RelativeDocumentMoniker": "Models\\MermaidGraphGenerateModels.cs",
+              "ToolTip": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\Models\\MermaidGraphGenerateModels.cs",
+              "RelativeToolTip": "Models\\MermaidGraphGenerateModels.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-12-09T01:33:45.396Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 15,
+              "Title": "README.md",
+              "DocumentMoniker": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\README.md",
+              "RelativeDocumentMoniker": "README.md",
+              "ToolTip": "C:\\Project\\AutomationInterface\\program\\SampleWpfApp3\\SampWpfApp3\\README.md",
+              "RelativeToolTip": "README.md",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001818|",
+              "WhenOpened": "2025-11-25T01:42:49.904Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

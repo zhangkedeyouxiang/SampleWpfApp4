@@ -1,0 +1,94 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+  overflow: hidden;
+}
+
+.hint {
+  background: #eef6ff;
+  color: #2c5aa0;
+  font-size: 12px;
+  padding: 6px 10px;
+  border-bottom: 1px solid #cfe2ff;
+}
+
+#diagram-container {
+  position: absolute;
+  top: 30px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: auto;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+#diagram-container.show-grid {
+  background-color: #fafafa;
+  background-size: 20px 20px;
+  background-image:
+    linear-gradient(to right, #e8e8e8 1px, transparent 1px),
+    linear-gradient(to bottom, #e8e8e8 1px, transparent 1px);
+}
+
+#diagram {
+  display: inline-block;
+  min-width: 100%;
+  min-height: 100%;
+}
+
+#diagram svg {
+  max-width: none;
+}
+
+/* manual 模式下节点的拖动光标 */
+body.mode-manual .node {
+  cursor: move;
+}
+
+/* 节点选中高亮 */
+.node.mm-selected > rect,
+.node.mm-selected > polygon,
+.node.mm-selected > circle,
+.node.mm-selected > ellipse,
+.node.mm-selected path {
+  stroke: #ff5722 !important;
+  stroke-width: 3px !important;
+}
+
+/* 连接模式下已选起点高亮 */
+.node.mm-connect-source > rect,
+.node.mm-connect-source > polygon,
+.node.mm-connect-source > circle,
+.node.mm-connect-source > ellipse,
+.node.mm-connect-source path {
+  stroke: #2e7d32 !important;
+  stroke-width: 3px !important;
+  stroke-dasharray: 4,2;
+}
+
+.node {
+  cursor: pointer;
+}
+
+/* 边(连线)选中高亮：mermaid v10 的连线本身就是一条 path.flowchart-link，
+   并没有额外的 .edgePath 分组元素，因此高亮样式直接作用在 path 上 */
+.flowchart-link.mm-selected {
+  stroke: #ff5722 !important;
+  stroke-width: 3px !important;
+}
+
+.flowchart-link {
+  cursor: pointer;
+}
+
+/* 用于扩大连线可点击范围的透明热区线，不应影响视觉效果 */
+.mm-edge-hit {
+  pointer-events: stroke;
+}
+
+.edgeLabel {
+  cursor: pointer;
+}

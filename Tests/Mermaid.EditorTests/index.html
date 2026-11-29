@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Mermaid source format regression tests</title>
+</head>
+<body>
+  <pre id="results">Running...</pre>
+  <div id="diagram-container"><div id="diagram"></div></div>
+  <script>
+    let hostHandler;
+    let pendingHostMessage;
+    window.chrome = { webview: {
+      addEventListener: (type, handler) => { hostHandler = handler; },
+      postMessage: (message) => {
+        if (pendingHostMessage && (pendingHostMessage.requestId
+            ? message.type === "validationResult" && message.requestId === pendingHostMessage.requestId
+            : (message.type === "error" ||
+            message.type === "codeUpdated" ||
+            (message.type === "status" && message.message.includes("已从代码"))))) {
+          const pending = pendingHostMessage;
+          pendingHostMessage = null;
+          clearTimeout(pending.timer);
+          if (message.type === "error") pending.reject(new Error(message.message));
+          else pending.resolve(message);
+        }
+      }
+    } };
+    function sendHostMessage(message) {
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          pendingHostMessage = null;
+          reject(new Error("Editor response timed out"));
+        }, 15000);
+        pendingHostMessage = { resolve, reject, timer, requestId: message.value && message.value.requestId };
+        hostHandler({ data: message });
+      });
+    }
+  </script>
+  <script src="../../AutoSfcGenerator/wwwroot/js/vendor/mermaid.min.js"></script>
+  <script src="../../AutoSfcGenerator/wwwroot/js/editor.js"></script>
+  <script>
+    window.__mermaidFormatTests = (async () => {
+      const results = [];
+      function check(name, condition) {
+        if (!condition) throw new Error(name);
+        results.push("PASS: " + name);
+        document.getElementById("results").textContent = results.join("\n");
+      }
+      const sample = `graph TD
+    %% Node Declarations
+    A_1[Reserve_mes off]
+    B_1[Reserve_refreshData]
+    C_1[SqS_LiftToProcess]
+    D_1[Reserve3]
+    E_1[Wp201T713_LinearAxis_1]
+    F_1{Reserve_reworkOrNot}
+    G_1[Bool.Station.MesOff]
+    H_1[Reserve1]
+    I_1[Reserve5]
+    J_1[Reserve4]
+    K_1[Wp101Vision.SqS_HandleOms]
+
+    %% Edge Declarations
+    A_1 --> B_1
+    B_1 --> C_1
+    B_1 --> F_1
+    C_1 --> D_1
+    D_1 --> J_1
+    E_1 --> K_1
+    F_1 --> G_1
+    F_1 --> H_1
+    G_1 --> H_1
+    H_1 --> D_1
+    I_1 --> K_1
+    J_1 --> E_1
+    J_1 --> I_1
+`;
+      await sendHostMessage({ type: "setCode", code: sample });
+      check("Exact requested source format", window.__mermaidEditor.generateMermaid() === sample);
+      check("Sample renders all nodes and edges", document.querySelectorAll("#diagram .node").length === 11 &&
+        window.__mermaidEditor.getModel().edges.length === 13);
+      const snapshot = JSON.stringify(window.__mermaidEditor.getModel());
+      window.__mermaidEditor.generateMermaid();
+      check("Formatting does not mutate the model", JSON.stringify(window.__mermaidEditor.getModel()) === snapshot);
+      const update = await sendHostMessage({ type: "command", name: "setDirection", value: "LR" });
+      check("Graph edits publish grouped source", update.code === sample.replace("graph TD", "graph LR"));
+      await sendHostMessage({ type: "setCode", code: update.code });
+      check("Grouped source round trips", window.__mermaidEditor.generateMermaid() === update.code);
+      await sendHostMessage({ type: "setCode", code: `graph TD
+    A_10((Circle))
+    A_2{Decision}
+    A_1[Start]
+    B(Round)
+    C([Stadium])
+    D[[Subroutine]]
+    E["Text (details)"]
+    A_2 -.->|No| A_10
+    A_1 ==>|Yes| A_2
+    A_1 --- B
+` });
+      const special = window.__mermaidEditor.generateMermaid();
+      check("Numeric node order", special.indexOf("A_1[") < special.indexOf("A_2{") &&
+        special.indexOf("A_2{") < special.indexOf("A_10(("));
+      check("Shapes and isolated nodes preserved", ["B(Round)", "C([Stadium])", "D[[Subroutine]]",
+        'E["Text (details)"]'].every(text => special.includes(text)));
+      check("Arrow types and edge labels preserved", ["A_1 ==>|Yes| A_2", "A_1 --- B",
+        "A_2 -.->|No| A_10"].every(text => special.includes(text)));
+      await sendHostMessage({ type: "setCode", code: special });
+      check("Special shapes and labels round trip", window.__mermaidEditor.generateMermaid() === special);
+      await sendHostMessage({ type: "setCode", code: "" });
+      check("Empty graph format", window.__mermaidEditor.generateMermaid() ===
+        "graph TD\n    %% Node Declarations\n\n    %% Edge Declarations\n");
+      let validationIndex = 0;
+      async function validate(code) {
+        const requestId = "validation-" + ++validationIndex;
+        const result = await sendHostMessage({ type: "command", name: "validateDiagram", value: { requestId, code } });
+        check("Validation response matches request " + validationIndex, result.requestId === requestId);
+        return result;
+      }
+      const validCode = "graph TD\nA[Start] --> B[End]";
+      let validation = await validate(validCode);
+      check("Valid diagram passes without alert", validation.success === true);
+      validation = await validate("graph TD\nA{Decision} --> B[End]");
+      check("Invalid decision is rejected with details", validation.success === false && validation.message.includes("出度"));
+      validation = await validate("");
+      check("Empty diagram is rejected", validation.success === false && validation.message.includes("没有任何节点"));
+      validation = await validate("graph TD\nA[First]\nB[Second]");
+      check("Disconnected flows are rejected", validation.success === false && validation.message.includes("独立流程"));
+      validation = await validate("graph TD\nA[Start] --> B[End]\nA --> B");
+      check("Duplicate edges are rejected", validation.success === false && validation.message.includes("重复连线"));
+      validation = await validate(validCode);
+      check("Validation uses latest supplied source rather than previous invalid model", validation.success === true);
+      const originalRender = mermaid.render;
+      try {
+        mermaid.render = async () => { throw new Error("Simulated render failure"); };
+        validation = await validate(validCode);
+        check("Render failure blocks validation", validation.success === false && validation.message.includes("渲染失败"));
+      } finally {
+        mermaid.render = originalRender;
+      }
+      async function checkSelectedEdgeDeletion(layout, target) {
+        hostHandler({ data: { type: "command", name: "setLayoutMode", value: layout } });
+        await sendHostMessage({ type: "setCode", code: sample });
+        const before = window.__mermaidEditor.getModel().edges.map(edge => ({ ...edge }));
+        const path = document.querySelector("#diagram path.LS-C_1.LE-D_1");
+        check(layout + " reordered edge has correct model index", path &&
+          Number(path.dataset.modelEdgeIndex) === before.findIndex(edge => edge.from === "C_1" && edge.to === "D_1"));
+        const selectedIndex = path.dataset.modelEdgeIndex;
+        const element = target === "path" ? path : target === "hit" ? path.nextSibling :
+          Array.from(document.querySelectorAll("#diagram .edgeLabels > *"))
+            .find(label => label.dataset.modelEdgeIndex === selectedIndex);
+        element.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        check(layout + " " + target + " highlights selected edge", path.classList.contains("mm-selected"));
+        await sendHostMessage({ type: "command", name: "deleteSelected" });
+        const after = window.__mermaidEditor.getModel().edges;
+        check(layout + " " + target + " deletes only selected edge", after.length === before.length - 1 &&
+          !after.some(edge => edge.from === "C_1" && edge.to === "D_1") &&
+          before.filter(edge => !(edge.from === "C_1" && edge.to === "D_1"))
+            .every(edge => after.some(other => JSON.stringify(other) === JSON.stringify(edge))));
+      }
+      for (const layout of ["hierarchical", "adaptive"]) {
+        for (const target of ["path", "hit", "label"]) await checkSelectedEdgeDeletion(layout, target);
+      }
+      hostHandler({ data: { type: "command", name: "setLayoutMode", value: "hierarchical" } });
+      await sendHostMessage({ type: "setCode", code: "graph TD\nA[Start] -->|First| B[End]\nA -->|Second| B" });
+      document.querySelector('#diagram path[id="L-A-B-1"]').dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await sendHostMessage({ type: "command", name: "deleteSelected" });
+      check("Duplicate endpoints preserve the unselected edge", window.__mermaidEditor.getModel().edges.length === 1 &&
+        window.__mermaidEditor.getModel().edges[0].label === "First");
+      await sendHostMessage({ type: "setCode", code: sample });
+      return { passed: results.length, results };
+    })().catch(error => {
+      document.getElementById("results").textContent += "\nFAIL: " + error.message;
+      return { error: error.message };
+    });
+  </script>
+</body>
+</html>

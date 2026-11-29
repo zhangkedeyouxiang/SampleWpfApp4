@@ -1,0 +1,164 @@
+﻿<Page x:Class="AutoSfcGenerator.Views.SettingsPage"
+    Style="{DynamicResource MahApps.Styles.Page}"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:converters="clr-namespace:AutoSfcGenerator.Converters"
+    xmlns:models="clr-namespace:AutoSfcGenerator.Models"
+    xmlns:coreModels="clr-namespace:AutoSfcGenerator.Core.Models;assembly=AutoSfcGenerator.Core"
+    xmlns:properties="clr-namespace:AutoSfcGenerator.Properties"
+    xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+    mc:Ignorable="d">
+    <Page.Resources>
+        <converters:EnumToBooleanConverter x:Key="EnumToBooleanConverter" EnumType="models:AppTheme" />
+        <Style x:Key="ConditionalVisibilityStyle" TargetType="StackPanel">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding SelectedPlcOpenSequenceFolder}" Value="{x:Static coreModels:PlcOpenSequenceFolderType.NEXEED_TREE}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="InverseConditionalVisibilityStyle" TargetType="StackPanel">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding SelectedPlcOpenSequenceFolder}" Value="{x:Static coreModels:PlcOpenSequenceFolderType.NEXEED_TREE}">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Page.Resources>
+    <ScrollViewer>
+        <Grid Margin="{StaticResource SmallTopBottomMargin}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="48" />
+                <RowDefinition Height="230*" />
+                <RowDefinition Height="291*"/>
+            </Grid.RowDefinitions>
+            <TextBlock
+                Style="{StaticResource PageTitleStyle}"
+                Text="{x:Static properties:Resources.SettingsPageTitle}" Margin="24,0,0,0" />
+            <StackPanel
+                x:Name="ContentArea"
+                Grid.Row="1"
+                Margin="24,0,24,0" Grid.RowSpan="2">
+
+                <TextBlock
+                    Margin="{StaticResource SmallTopMargin}"
+                    Style="{StaticResource SubtitleTextStyle}"
+                    Text="{x:Static properties:Resources.SettingsPagePersonalizationTitle}" />
+                <StackPanel Margin="{StaticResource SmallTopBottomMargin}">
+                    <TextBlock
+                        Style="{StaticResource BodyTextStyle}"
+                        Text="{x:Static properties:Resources.SettingsPageChooseThemeText}" />
+                    <StackPanel Margin="{StaticResource XSmallTopMargin}">
+                        <RadioButton
+                            GroupName="AppTheme"
+                            Content="{x:Static properties:Resources.SettingsPageRadioButtonLightTheme}"
+                            FontSize="{StaticResource MediumFontSize}"
+                            IsChecked="{Binding Theme, Mode=OneWay, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=Light}">
+                            <i:Interaction.Triggers>
+                                <i:EventTrigger EventName="Checked">
+                                    <i:InvokeCommandAction Command="{Binding SetThemeCommand}" CommandParameter="Light" />
+                                </i:EventTrigger>
+                            </i:Interaction.Triggers>
+                        </RadioButton>
+                        <RadioButton
+                            GroupName="AppTheme"
+                            Content="{x:Static properties:Resources.SettingsPageRadioButtonDarkTheme}"
+                            Margin="{StaticResource XSmallTopMargin}"
+                            FontSize="{StaticResource MediumFontSize}"
+                            IsChecked="{Binding Theme, Mode=OneWay, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=Dark}">
+                            <i:Interaction.Triggers>
+                                <i:EventTrigger EventName="Checked">
+                                    <i:InvokeCommandAction Command="{Binding SetThemeCommand}" CommandParameter="Dark" />
+                                </i:EventTrigger>
+                            </i:Interaction.Triggers>
+                        </RadioButton>
+                        <RadioButton
+                            GroupName="AppTheme"
+                            Content="{x:Static properties:Resources.SettingsPageRadioButtonWindowsDefaultTheme}"
+                            FontSize="{StaticResource MediumFontSize}"
+                            Margin="{StaticResource XSmallTopMargin}"
+                            IsChecked="{Binding Theme, Mode=OneWay, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=Default}">
+                            <i:Interaction.Triggers>
+                                <i:EventTrigger EventName="Checked">
+                                    <i:InvokeCommandAction Command="{Binding SetThemeCommand}" CommandParameter="Default" />
+                                </i:EventTrigger>
+                            </i:Interaction.Triggers>
+                        </RadioButton>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel HorizontalAlignment="Left">
+                    <TextBlock
+                        Style="{StaticResource SubtitleTextStyle}"
+                        Text="Analyzing setting" />
+                    <StackPanel Orientation="Horizontal"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Label Content="Nexeed file path(config.xml):   "/>
+                        <TextBox x:Name="OesXmlFilePathTextBox" Text="{Binding OesXmlFilePath}" Width="800"/>
+                        <Button Content="Browse" Command="{Binding OesfileBrowse}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Label Content="Export SFC folder path(folder):"/>
+                        <TextBox x:Name="ExportXmlFilePathTextBox" Text="{Binding ExportXmlFilePath}" Width="800"/>
+                        <Button Content="Browse" Command="{Binding XmlExportFolderBrowse}"/>
+                    </StackPanel>
+                    <TextBlock
+                        Margin="0,10,0,0"
+                        Style="{StaticResource BodyTextStyle}"
+                        Text="TwinCAT IDE type" />
+                    <ComboBox Width="200"
+                        HorizontalAlignment="Left"
+                        ItemsSource="{Binding TwinCatTypes}"
+                        SelectedItem="{Binding SelectedTwinCatType, Mode=TwoWay}" />
+                    <TextBlock
+                        Margin="0,10,0,0"
+                        Style="{StaticResource BodyTextStyle}"
+                        Text="Plc open sequence tree struct type" />
+                    <ComboBox
+                        Width="200"
+                        HorizontalAlignment="Left"
+                        ItemsSource="{Binding PlcOpenSequenceFolderTypes}"
+                        SelectedItem="{Binding SelectedPlcOpenSequenceFolder, Mode=TwoWay}" />
+                    <StackPanel Orientation="Horizontal" Style="{StaticResource ConditionalVisibilityStyle}">
+                        <Label Content="Default plc folder path(folder):"/>
+                        <TextBox x:Name="DefaultTwinCatFolderTextBox" Text="{Binding DefaulttwinCatFolderPath}" Width="800"/>
+                        <Button Content="Browse" Command="{Binding DefaultTwinCatFolderBrowse}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Style="{StaticResource InverseConditionalVisibilityStyle}">
+                        <Label Content="TwinCat file path(*.sln):            "/>
+                        <TextBox x:Name="TwinCatFilePathTextBox" Text="{Binding TwinCatFilePath}" Width="800"/>
+                        <Button Content="Browse" Command="{Binding TwinCatFileBrowse}"/>
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock
+                    Margin="{StaticResource SmallTopMargin}"
+                    Style="{StaticResource SubtitleTextStyle}"
+                    Text="{x:Static properties:Resources.SettingsPageAboutTitle}" />
+                <TextBlock
+                    Text="{Binding VersionDescription, Mode=OneWay}"
+                    Margin="{StaticResource XSmallTopMargin}"
+                    Style="{StaticResource BodyTextStyle}" />
+                <TextBlock
+                    Margin="{StaticResource XSmallTopMargin}"
+                    Style="{StaticResource BodyTextStyle}"
+                    Text="{x:Static properties:Resources.SettingsPageAboutText}" />
+
+                <TextBlock
+                    Margin="{StaticResource SmallTopMargin}"
+                    AutomationProperties.Name="{Binding Text, ElementName=settingsPrivacyStatement}">
+                    <Hyperlink
+                        Command="{Binding PrivacyStatementCommand}"
+                        AutomationProperties.Name="{Binding Text, ElementName=settingsPrivacyStatement}">
+                        <TextBlock
+                            x:Name="settingsPrivacyStatement"
+                            Style="{StaticResource BodyTextStyle}"
+                            Text="{x:Static properties:Resources.SettingsPagePrivacyStatementText}" />
+                    </Hyperlink>
+                </TextBlock>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</Page>

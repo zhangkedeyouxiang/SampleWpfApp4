@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <meta name="author" content="2025-10-15" />
+  <title>Auto sequence gernerator based on CIROS planner</title>
+  <style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">body {font-family: "Bosch Office Sans", "Source Sans Pro", Calibri, Candara, Arial, sans-serif;font-family: arial,verdana,sans-serif;font-size: 15px;line-height: 1.5;color: #303030;background-color: #f0f0f0;margin-left: 20%;margin-right: 20%;}h1,h2,h3,h4,h5,h6 {font-family: "Bosch Office Sans", "Source Sans Pro", Calibri, Candara, Arial, sans-serif;font-family: arial,verdana,sans-serif;font-weight: 700;line-height: 1.1;color: inherit;}h1,h2,h3 {margin-top: 30px;margin-bottom: 10px;}h4,h5,h6 {margin-top: 10px;margin-bottom: 10px;}h1 {font-size: 2.0em;}h2 {font-size: 1.6em;}h3 {font-size: 1.4em;}h4 {font-size: 1.2em;}h5 {font-size: 1.1em;}h6 {font-size: 1.1em;}.paragraph {margin: 0 0 10px;}p {margin: 0 0 10px;}.quoteblock {font-style: italic;}blockquote {padding: 10px 20px;margin: 0 0 20px;font-size: 1.1em;border-left: 5px solid #D7D7DA;}blockquote p:last-child,blockquote ul:last-child,blockquote ol:last-child {margin-bottom: 0;}.blockquote-reverse,blockquote.pull-right {padding-right: 15px;padding-left: 0;border-right: 5px solid #D7D7DA;border-left: 0;text-align: right;}.blockquote-reverse footer:before,blockquote.pull-right footer:before,.blockquote-reverse small:before,blockquote.pull-right small:before,.blockquote-reverse .small:before,blockquote.pull-right .small:before {content: '';}.blockquote-reverse footer:after,blockquote.pull-right footer:after,.blockquote-reverse small:after,blockquote.pull-right small:after,.blockquote-reverse .small:after,blockquote.pull-right .small:after {content: '\00A0 \2014';}.quoteblock blockquote::before {color: #005691;}.attribution,.cite,blockquote footer,blockquote small,blockquote .small {display: block;font-style: normal;line-height: 1.5;color: #999FA6;}.attribution:before,blockquote footer:before,blockquote small:before,blockquote .small:before {}ul, ol {margin-top: 0;margin-bottom: 10px;}ul ul,ol ul,ul ol,ol ol {margin-bottom: 0;}a {color: #2780e3;text-decoration: none;}a:hover,a:focus {color: #165ba8;text-decoration: none;}a:focus {outline: 5px auto -webkit-focus-ring-color;outline-offset: -2px;}hr {margin-top: 21px;margin-bottom: 21px;border: 0;border-top: 1px solid #D7D7DA;}table {background-color: transparent;width: 100%;max-width: 100%;margin-bottom: 20px;border-collapse: collapse;}table col[class*="col-"] {position: static;float: none;display: table-column;}table td[class*="col-"],table th[class*="col-"] {position: static;float: none;display: table-cell;}caption {padding-top: 10px;padding-bottom: 8px;color: #606060;text-align: left;}thead {border-bottom: 2px solid #D0D0D0;}th {text-align: left;padding-left: 8px;}tfoot {color: #807F81;border-top: 1px solid #D0D0D0;}td {border-top: 1px solid #D0D0D0;}td p {margin: auto;padding: 8px;}tbody > tr:nth-of-type(odd) {background-color: #f8f8f8;}code,kbd,pre,samp {font-family: Menlo, Monaco, Consolas, "Courier New", monospace;}code {padding: 2px 4px;font-size: 90%;color: #333333;background-color: rgb(232, 232, 235);border-radius: 0;}kbd {padding: 2px 4px;font-size: 90%;color: #ffffff;background-color: #525F6B;border-radius: 0;-webkit-box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.25);box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.25);}kbd kbd {padding: 0;font-size: 100%;font-weight: bold;-webkit-box-shadow: none;box-shadow: none;}pre {display: block;padding: 8px;margin: 0 0 5px;font-size: 14px;line-height: 1.35;word-break: break-all;word-wrap: break-word;color: #333333;background-color: rgb(232, 232, 235);border: 1px solid #BFC0C2;border-radius: 0;}pre code {padding: 0;font-size: inherit;color: inherit;white-space: pre-wrap;background-color: transparent;border-radius: 0;}img {max-width: 100%;vertical-align: middle;}#footer {margin-top: 22px;padding: 14px 16px;color: #f3f3f3;background-color: #78BE20;}</style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Auto sequence gernerator based on CIROS planner</h1>
+<p class="author">2025-10-15</p>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#software-brief" id="toc-software-brief"><span class="toc-section-number">1</span> Software brief</a>
+<ul>
+<li><a href="#software-interface" id="toc-software-interface"><span class="toc-section-number">1.1</span> Software interface</a>
+<ul>
+<li><a href="#main-view" id="toc-main-view"><span class="toc-section-number">1.1.1</span> Main view</a></li>
+<li><a href="#mermaid-graph-view" id="toc-mermaid-graph-view"><span class="toc-section-number">1.1.2</span> Mermaid graph view</a></li>
+<li><a href="#peripheral-bmk-view" id="toc-peripheral-bmk-view"><span class="toc-section-number">1.1.3</span> Peripheral BMK view</a></li>
+</ul></li>
+<li><a href="#mermaid-graph-brief" id="toc-mermaid-graph-brief"><span class="toc-section-number">1.2</span> Mermaid Graph brief</a></li>
+<li><a href="#ciros-planner-brief" id="toc-ciros-planner-brief"><span class="toc-section-number">1.3</span> CIROS planner brief</a></li>
+<li><a href="#software-process" id="toc-software-process"><span class="toc-section-number">1.4</span> Software process</a>
+<ul>
+<li><a href="#main-process-work-flow" id="toc-main-process-work-flow"><span class="toc-section-number">1.4.1</span> Main process work flow:</a></li>
+</ul></li>
+</ul></li>
+<li><a href="#software-parameter" id="toc-software-parameter"><span class="toc-section-number">2</span> Software parameter</a>
+<ul>
+<li><a href="#main-view-parameter" id="toc-main-view-parameter"><span class="toc-section-number">2.1</span> Main view parameter</a></li>
+<li><a href="#mermaidview-parameter" id="toc-mermaidview-parameter"><span class="toc-section-number">2.2</span> MermaidView parameter</a></li>
+<li><a href="#peripheralbmkview-parameter" id="toc-peripheralbmkview-parameter"><span class="toc-section-number">2.3</span> PeripheralBMKView
+parameter</a></li>
+</ul></li>
+<li><a href="#how-to-use" id="toc-how-to-use"><span class="toc-section-number">3</span> How to use</a>
+<ul>
+<li><a href="#preparation" id="toc-preparation"><span class="toc-section-number">3.1</span> Preparation</a></li>
+<li><a href="#analysis-ciros-planner-program" id="toc-analysis-ciros-planner-program"><span class="toc-section-number">3.2</span> Analysis CIROS planner
+program</a></li>
+<li><a href="#generate-sfc.xml-from-data-table" id="toc-generate-sfc.xml-from-data-table"><span class="toc-section-number">3.3</span> Generate SFC.xml from data
+table</a></li>
+<li><a href="#integrate-sfc-to-twincat-program" id="toc-integrate-sfc-to-twincat-program"><span class="toc-section-number">3.4</span> Integrate SFC to Twincat
+program</a></li>
+<li><a href="#edit-bmk-config-parameter" id="toc-edit-bmk-config-parameter"><span class="toc-section-number">3.5</span> Edit BMK config parameter</a></li>
+<li><a href="#config.json-file-load-default-parameter" id="toc-config.json-file-load-default-parameter"><span class="toc-section-number">3.6</span> Config.json file load default
+parameter</a></li>
+<li><a href="#opensave-relation-summary-data-table-and-bmk-config-parameters" id="toc-opensave-relation-summary-data-table-and-bmk-config-parameters"><span class="toc-section-number">3.7</span> Open/Save relation summary data
+table and BMK config parameters</a></li>
+<li><a href="#edit-mermaid-graph-program-nodealternative" id="toc-edit-mermaid-graph-program-nodealternative"><span class="toc-section-number">3.8</span> Edit mermaid graph program:
+node/alternative</a>
+<ul>
+<li><a href="#parameter-editing-requirment" id="toc-parameter-editing-requirment"><span class="toc-section-number">3.8.1</span> Parameter editing
+requirment:</a></li>
+</ul></li>
+<li><a href="#generate-sfc.xml-from-mermaid-graph" id="toc-generate-sfc.xml-from-mermaid-graph"><span class="toc-section-number">3.9</span> generate SFC.xml from mermaid
+graph</a></li>
+<li><a href="#integrate-the-sfc.xml-file-to-your-own-program" id="toc-integrate-the-sfc.xml-file-to-your-own-program"><span class="toc-section-number">3.10</span> Integrate the SFC.xml file to
+your own program</a></li>
+</ul></li>
+<li><a href="#ciros-planner-program-requirment" id="toc-ciros-planner-program-requirment"><span class="toc-section-number">4</span> CIROS planner program requirment</a>
+<ul>
+<li><a href="#cycle-time-chart-edit" id="toc-cycle-time-chart-edit"><span class="toc-section-number">4.1</span> Cycle time chart edit</a>
+<ul>
+<li><a href="#cylinder-edit" id="toc-cylinder-edit"><span class="toc-section-number">4.1.1</span> Cylinder edit</a></li>
+<li><a href="#servo-edit" id="toc-servo-edit"><span class="toc-section-number">4.1.2</span> Servo edit</a></li>
+<li><a href="#io-signal-edit" id="toc-io-signal-edit"><span class="toc-section-number">4.1.3</span> IO signal edit</a></li>
+<li><a href="#actuators-with-one-command-edit" id="toc-actuators-with-one-command-edit"><span class="toc-section-number">4.1.4</span> Actuators with one command
+edit</a></li>
+<li><a href="#actuators-with-more-than-one-command-edit" id="toc-actuators-with-more-than-one-command-edit"><span class="toc-section-number">4.1.5</span> Actuators with more than one
+command edit</a></li>
+<li><a href="#grouping-edit" id="toc-grouping-edit"><span class="toc-section-number">4.1.6</span> Grouping edit</a></li>
+</ul></li>
+</ul></li>
+</ul>
+</nav>
+<h1 data-number="1" id="software-brief"><span class="header-section-number">1</span> Software brief</h1>
+<p>Running requir software : windowsdesktop-runtime-8.0;</p>
+<p>Scope of use ：Nexeed automation with Twincat programming.</p>
+<p>The AutoSequenceGernerator is a software to automatically generate a
+sequence based on the CTS documents.When we are preparing a new
+station’s software which use Nexeed Platform and Twincat software, most
+of the PLC program will generate by OES/CPS software, we need to edit
+the sequence program and it usually takes most of the programming time
+,we need to check the CTS file and ask mechanical engineer how the
+machine works.</p>
+<p>It can helps improve programming efficiency.</p>
+<h2 data-number="1.1" id="software-interface"><span class="header-section-number">1.1</span> Software interface</h2>
+<p>The software interface have 3 windows ,the first window is main
+window , the second is mermaid window ,the other is Peripheral BMK
+config windows. You can push the left-up position’s button to change the
+windows.</p>
+<h3 data-number="1.1.1" id="main-view"><span class="header-section-number">1.1.1</span> Main view</h3>
+<p>The main view have the menu bar area , the tool bar area, the data
+table area and log message area.</p>
+<p>This is the main view of the software.</p>
+<p>P1.1.1</p>
+<h3 data-number="1.1.2" id="mermaid-graph-view"><span class="header-section-number">1.1.2</span> Mermaid graph view</h3>
+<p>The mermaid view have the tool bar area , the mermaid graph code
+area, the mermaid graph chart area and log message area.</p>
+<p>When you generate a SFC.xml file, you can check the chart here,help
+you check the sequence program ,otherwise you need to check it in the
+Twincat program.</p>
+<p>P1.1.2</p>
+<h3 data-number="1.1.3" id="peripheral-bmk-view"><span class="header-section-number">1.1.3</span> Peripheral BMK view</h3>
+<p>The peripheral BMK view have the tool bar area , the config data
+table area, and log message area.</p>
+<p>As the peripheral BMK define may not unique,like this BMK:“Wp102M711”
+,it can be a servo and it can also be a press system.In order to solve
+this case, when the BMK is blurry or conflicting, you should add line to
+edit the peripheral and BMK here , and after editing it will auto
+connect.When generating the SFC.xml file ,it will first match this
+table.But if the peripheral is cylinder or Servo ,you don’t need to add
+the connection.</p>
+<p>P1.1.3.1</p>
+<p>Peripherals that can choose in the software.See the belowing table
+list:</p>
+<p>P1.1.3.2</p>
+<h2 data-number="1.2" id="mermaid-graph-brief"><span class="header-section-number">1.2</span> Mermaid Graph brief</h2>
+<p>Picture:Left area is code, right area is chart.</p>
+<p>P1.2</p>
+<p>Mermaid is a text-based diagramming tool that lets you describe
+flowcharts, sequence diagrams, state machines, Gantt charts, and more —
+all using plain text. It’s commonly used in documentation (like
+Markdown) or in development tools. Mermaid is great for: Explaining
+program logic or state machines (e.g., PLC or automation logic).</p>
+<p>It can helps display the SFC logics.</p>
+<h2 data-number="1.3" id="ciros-planner-brief"><span class="header-section-number">1.3</span> CIROS planner brief</h2>
+<p>Overview:</p>
+<p>P1.3</p>
+<p>CIROS Planner is a software product for cycle-time planning and
+optimization of complex production systems (graphical, interactive
+planning of sequences, critical path, Gantt-style cycle diagrams). When
+mechanical engineer edit the cycle-time program by using CIROS planner,
+then we can use the cycle time chart to generate SFC.xml sequence.</p>
+<p>Mainly analysis the “Cycle time chart” part in CIROS planner software
+to generate the SFC.xml file.</p>
+<h2 data-number="1.4" id="software-process"><span class="header-section-number">1.4</span> Software process</h2>
+<p>Software process :</p>
+<p>P1.4</p>
+<p>The first step is preparing the files for generation.</p>
+<p>The second step is set the sequence generation area according to the
+CIROS planner view , fill the generation parameters in the software
+interface.</p>
+<p>The third step is analyzing files : The software will extract useful
+information from all the above files and generate the Relation Summary
+Table . The table is used for generate the PLCopen sequence .</p>
+<p>The fourth step is generation : The software can generate the PLCopen
+sequence file and mermaid graph chart.</p>
+<p>A. The mermaid graph chart don’t have relation with generated
+sequence files. it’s only for checking and comparing.</p>
+<p>B. We can also do some manual adjustment when generating the sequence
+by changing the Relation Summary Table. The table can be edit like add
+line , delete line and change line.</p>
+<p>The fifth step is integration: After generating the PLCopen sequence
+,you can copy/import the sequence file to your own PLC program.</p>
+<h3 data-number="1.4.1" id="main-process-work-flow"><span class="header-section-number">1.4.1</span> Main process work flow:</h3>
+<p>P1.4.1</p>
+<p>P1.4.2</p>
+<p>There have 3 methods to generate the SFC.xml file.</p>
+<p>Method 1：Generating by relation summary data table,the table contain
+all the SFC logic and SFC elements.</p>
+<p>Operation: Config the CIROS planner file and other paramters, then
+“analysisCt” + “TableGenerate” ,this way the SFC.xml is generate by the
+data table.</p>
+<p>Method 2：Generating by mermaid graph and dataTable, SFC logic mainly
+generate by the mermaid graph code and SFC elements come from the
+dataTable.</p>
+<p>Method 3：Base of method 2, you can edit the mermaid graph code and
+do change when generating<br />
+SFC.xml files.</p>
+<p>To start the method 2/3, you need to operation the first method to
+display the data table and mermaid code.Base on this data , now you can
+edit the mermaid graph code and push the “MermaidUpdateTable” +
+“MermaidGenerateXml” operation, then SFC.xml will generated. If you
+don’t edit the mermaid graph code ,push the “Update code” operation is
+also OK,then starting “MermaidGenerateXml” ,also can generate the
+SFC.xml file.</p>
+<h1 data-number="2" id="software-parameter"><span class="header-section-number">2</span> Software parameter</h1>
+<h2 data-number="2.1" id="main-view-parameter"><span class="header-section-number">2.1</span> Main view parameter</h2>
+<p>Picture:</p>
+<p>P2.1</p>
+<table style="width:97%;">
+<caption>Main view parameters</caption>
+<colgroup>
+<col style="width: 22%" />
+<col style="width: 41%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>Parameter</strong></th>
+<th style="text-align: center;"><strong>Type</strong></th>
+<th style="text-align: center;"><strong>Comments</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">CiPlannerFilePath</td>
+<td style="text-align: center;">Input/String</td>
+<td style="text-align: center;">CIROS planner file path</td>
+</tr>
+<tr>
+<td style="text-align: left;">OesXmlFilePath</td>
+<td style="text-align: center;">Input/String</td>
+<td style="text-align: center;">Oes/Cps config.xml file path</td>
+</tr>
+<tr>
+<td style="text-align: left;">TwincatFilePath</td>
+<td style="text-align: center;">Input/String</td>
+<td style="text-align: center;">TwinCat file path ,Used for import
+SFC.xml file</td>
+</tr>
+<tr>
+<td style="text-align: left;">TwinCatType</td>
+<td style="text-align: center;">Input/Enum</td>
+<td style="text-align: center;">Vs2013/Vs2019/Shell</td>
+</tr>
+<tr>
+<td style="text-align: left;">StartTime</td>
+<td style="text-align: center;">Input/Float</td>
+<td style="text-align: center;">Horizontal time value In CIROS Planner’s
+Cycle time chart view,Unit:s</td>
+</tr>
+<tr>
+<td style="text-align: left;">StopTime</td>
+<td style="text-align: center;">Input/Ffoat</td>
+<td style="text-align: center;">Horizontal time value In CIROS Planner’s
+Cycle time chart view,Unit:s</td>
+</tr>
+<tr>
+<td style="text-align: left;">StartLine</td>
+<td style="text-align: center;">Input/Int</td>
+<td style="text-align: center;">Index values in the vertical direction
+In CIROS Planner’s Cycle time chart view</td>
+</tr>
+<tr>
+<td style="text-align: left;">StopLine</td>
+<td style="text-align: center;">Input/Int</td>
+<td style="text-align: center;">Index values in the vertical direction
+In CIROS Planner’s Cycle time chart view</td>
+</tr>
+<tr>
+<td style="text-align: left;">AddLine</td>
+<td style="text-align: center;">Input/Int</td>
+<td style="text-align: center;">Index values in the vertical direction
+In CIROS Planner’s Cycle time chart view,additonal line out of
+start-stop line,Multiple items separated by commas</td>
+</tr>
+<tr>
+<td style="text-align: left;">DeleteLine</td>
+<td style="text-align: center;">Input/Int</td>
+<td style="text-align: center;">Index values in the vertical direction
+In CIROS Planner’s Cycle time chart view,Block line between of start-
+stop line,Multiple items separated by commas</td>
+</tr>
+<tr>
+<td style="text-align: left;">SFCPousName</td>
+<td style="text-align: center;">Input/String</td>
+<td style="text-align: center;">SFC.xml name when generating</td>
+</tr>
+<tr>
+<td style="text-align: left;">SFCXmlFilePath</td>
+<td style="text-align: center;">Output/String</td>
+<td style="text-align: center;">SFC.xml generate folder</td>
+</tr>
+</tbody>
+</table>
+<p>Mermaid filter parameter: this parmeter only influence the mermaid
+graph display ,don’t influence the SFC.xml generating.Look at the
+belowing picture, when there have a parrallel ,some node’s end time may
+less than node,so there can be a gap, this parameter will influence the
+mermaid graph display .If the gap is big than the mermaid filter
+parameter , then this node may not correctly display in the mermaid
+graph.</p>
+<p>P2.1.1</p>
+<h2 data-number="2.2" id="mermaidview-parameter"><span class="header-section-number">2.2</span> MermaidView parameter</h2>
+<p>Picture:</p>
+<p>P2.2</p>
+<table style="width:97%;">
+<caption>Mermaid view parameters</caption>
+<colgroup>
+<col style="width: 22%" />
+<col style="width: 41%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>Parameter</strong></th>
+<th style="text-align: center;"><strong>Input/ Output</strong></th>
+<th style="text-align: center;"><strong>Comments</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Node</td>
+<td style="text-align: center;">Input/Node operate</td>
+<td style="text-align: center;">Input new unique ID when execute
+add/remove node Input known ID when execute change node</td>
+</tr>
+<tr>
+<td style="text-align: left;">PriviousNode</td>
+<td style="text-align: center;">Input/Node operate</td>
+<td style="text-align: center;">Start node when add/remove Node</td>
+</tr>
+<tr>
+<td style="text-align: left;">NextNode</td>
+<td style="text-align: center;">Input/Node operate</td>
+<td style="text-align: center;">End node when add/remove Node</td>
+</tr>
+<tr>
+<td style="text-align: left;">StartNode</td>
+<td style="text-align: center;">Input/Alternative</td>
+<td style="text-align: center;">Start node when add/remove Alternative
+End node when add/remove Alternative</td>
+</tr>
+</tbody>
+</table>
+<h2 data-number="2.3" id="peripheralbmkview-parameter"><span class="header-section-number">2.3</span> PeripheralBMKView
+parameter</h2>
+<p>Because the BMK of some special peripherals is not fixed (for
+example, press machines/cameras/robots), for peripherals with non-fixed
+BMKs, we need to configure them manually and add a row on this view.</p>
+<p>Picture:</p>
+<p>P2.3</p>
+<p>At this view the data table’s peripheral,vendor and Type column is
+selectable . You only need to fill the BMK column’ value , the value you
+need to follow the rulls.Othrewise it will have error in the log message
+box.</p>
+<table style="width:97%;">
+<caption>Peripheral BMK view parameters config example list</caption>
+<colgroup>
+<col style="width: 22%" />
+<col style="width: 41%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>Peripheral</strong></th>
+<th style="text-align: center;"><strong>Vendor</strong></th>
+<th style="text-align: center;"><strong>Type</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Vision</td>
+<td style="text-align: center;">Cognex</td>
+<td style="text-align: center;">Insight2000<br />
+Insight8000</td>
+</tr>
+<tr>
+<td style="text-align: left;">Vision</td>
+<td style="text-align: center;">Keyence</td>
+<td style="text-align: center;">Vs/Lj/Xg/Ivx</td>
+</tr>
+<tr>
+<td style="text-align: left;">Vision</td>
+<td style="text-align: center;">Hikvision</td>
+<td style="text-align: center;">Hikvision</td>
+</tr>
+<tr>
+<td style="text-align: left;">Vision</td>
+<td style="text-align: center;">Oms</td>
+<td style="text-align: center;">Oms</td>
+</tr>
+<tr>
+<td style="text-align: left;">Monitor</td>
+<td style="text-align: center;">Burster</td>
+<td style="text-align: center;">9307<br />
+9311</td>
+</tr>
+<tr>
+<td style="text-align: left;">…</td>
+<td style="text-align: center;">…</td>
+<td style="text-align: center;">…</td>
+</tr>
+</tbody>
+</table>
+<h1 data-number="3" id="how-to-use"><span class="header-section-number">3</span> How to use</h1>
+<h2 data-number="3.1" id="preparation"><span class="header-section-number">3.1</span> Preparation</h2>
+<p>1.We need to prepare the CTS related files and the OES/CPS related
+file before generation:</p>
+<ul>
+<li>CTS related files generated by CIROS planner software.</li>
+<li>Config.xml file generate by OES/CPS software , after we finished
+preparing the OES/CPS project’s model tree, we can get this file in the
+project subfolder.</li>
+</ul>
+<p>2.What are these file used for: - The *.modx file supply sequence
+step’s comments and BMK.</p>
+<ul>
+<li><p>The *.ini file define sequence step’s name ,action and relation ;
+it’s the most important file;</p></li>
+<li><p>The *.cts file match to the CTS view which help you select the
+generation area.</p></li>
+<li><p>The config.xml file supply sequence action’s variable
+name.</p></li>
+</ul>
+<h2 data-number="3.2" id="analysis-ciros-planner-program"><span class="header-section-number">3.2</span> Analysis CIROS planner
+program</h2>
+<p>Before analyzing we need to manual set the generation area by edit
+the input parameters. The input parameters contain the start time ,stop
+time ,start line and stop line. You look at the CIROS Planner view and
+define which area need to generate . Here is the select example ,you can
+see the below picuture which use three areas.</p>
+<p>P3.2</p>
+<p>You can set the analysing parameter like this:</p>
+<table style="width:97%;">
+<caption>Select area1: red box 1 in the picutre</caption>
+<colgroup>
+<col style="width: 22%" />
+<col style="width: 41%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>Parameter</strong></th>
+<th style="text-align: center;"><strong>Input/ Output</strong></th>
+<th style="text-align: center;"><strong>Comments</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">CiPlannerFilePath</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;">C:\Project\AutomationInterface
+\Demo\files\03\CTS_M6601286.230</td>
+</tr>
+<tr>
+<td style="text-align: left;">OesXmlFilePath</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;">C:\Project\CRRC\Program\PLC
+\Stat240\HMImodulo\config.xml</td>
+</tr>
+<tr>
+<td style="text-align: left;">TwincatFilePath</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;">C:\temp\MyTwinCATSolution3</td>
+</tr>
+<tr>
+<td style="text-align: left;">TwinCatType</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;">Vs2013</td>
+</tr>
+<tr>
+<td style="text-align: left;">StartTime</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;">36.9</td>
+</tr>
+<tr>
+<td style="text-align: left;">StopTime</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;">92</td>
+</tr>
+<tr>
+<td style="text-align: left;">StartLine</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;">32</td>
+</tr>
+<tr>
+<td style="text-align: left;">StopLine</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;">42</td>
+</tr>
+<tr>
+<td style="text-align: left;">AddLine</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">DeleteLine</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">SfcPousName</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;">SqM_Station_Home_</td>
+</tr>
+</tbody>
+</table>
+<table style="width:97%;">
+<caption>Select area2 ( red box 2 in the picutre),other comman parameter
+same as area1</caption>
+<colgroup>
+<col style="width: 22%" />
+<col style="width: 41%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>Parameter</strong></th>
+<th style="text-align: center;"><strong>Input/ Output</strong></th>
+<th style="text-align: center;"><strong>Comments</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">TwinCatType</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;">Vs2013</td>
+</tr>
+<tr>
+<td style="text-align: left;">StartTime</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;">1.2</td>
+</tr>
+<tr>
+<td style="text-align: left;">StopTime</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;">6.3</td>
+</tr>
+<tr>
+<td style="text-align: left;">StartLine</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;">3</td>
+</tr>
+<tr>
+<td style="text-align: left;">StopLine</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;">31</td>
+</tr>
+<tr>
+<td style="text-align: left;">AddLine</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">DeleteLine</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;">5,6,7</td>
+</tr>
+</tbody>
+</table>
+<table style="width:97%;">
+<caption>Select area3 ( red box 3 in the picutre),other common parameter
+same as area1</caption>
+<colgroup>
+<col style="width: 22%" />
+<col style="width: 41%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>Parameter</strong></th>
+<th style="text-align: center;"><strong>Input/ Output</strong></th>
+<th style="text-align: center;"><strong>Comments</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">TwinCatType</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;">Vs2013</td>
+</tr>
+<tr>
+<td style="text-align: left;">StartTime</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;">6.3</td>
+</tr>
+<tr>
+<td style="text-align: left;">StopTime</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;">9.6</td>
+</tr>
+<tr>
+<td style="text-align: left;">StartLine</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;">13</td>
+</tr>
+<tr>
+<td style="text-align: left;">StopLine</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;">34</td>
+</tr>
+<tr>
+<td style="text-align: left;">AddLine</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">DeleteLine</td>
+<td style="text-align: center;">Input</td>
+<td style="text-align: center;"></td>
+</tr>
+</tbody>
+</table>
+<p>After setting the parameter , we do the analyze by push the
+“AnalysisCt” button.</p>
+<p>After analyze , the software will generate a Relation Summary
+Table.See the belowing example picture(green box in the picture).</p>
+<p>P3.1.1</p>
+<p>1.Look at the table’s row ,each row equal to a sequence step, it has
+the actions , the starting time and the comments. The“RelationName”
+column’s value connect to its previous step.</p>
+<p>2.If some row’s “relations” column value bigger than 1 means this
+step has parallel branches. You can see the number 9 and number 10 row
+in the table.</p>
+<p>3.The “reltype” column means current step is a actuator or signaler.
+If the value is 3, the action is a signal ; if the value is 5,the action
+is actuator.</p>
+<p>4.The “BMK” column means its unit name which matches OES/CPS model
+tree.</p>
+<p>5.The “instance” column means the current action’s instance ,because
+one action can execute more than one time.</p>
+<p>6.We can also manually edit this table to do some adjustment. For
+example , we can add steps by add a line , delete a step by delete a
+line and also change a table line.</p>
+<h2 data-number="3.3" id="generate-sfc.xml-from-data-table"><span class="header-section-number">3.3</span> Generate SFC.xml from data
+table</h2>
+<p>After analyzing the files ,then can do the sequence generation
+process by push the “TableGenerateXml” button.</p>
+<p>1.We need to follow PLCopen standard to generate the xml file , like
+add SFC body , action body and binding the actions to step. It is very
+important .</p>
+<p>2.There is no jump steps in the CTS files ,so we just need handling
+parallel diversion and confluence in the sequence.If we want to add the
+alternative diversion we need to add it in the mermaid graph code and
+generate SFC.xml file by merimaid code .</p>
+<p>3.After analyzing the relation summary table , we can generate
+PLCopen sequence.</p>
+<p>4.Each table can only generate one sequence.</p>
+<p>When finish generation SFC.xml file ,you can see the file path in the
+output windows or “SfcXmlFilePath” textBox.</p>
+<h2 data-number="3.4" id="integrate-sfc-to-twincat-program"><span class="header-section-number">3.4</span> Integrate SFC to Twincat
+program</h2>
+<p>There are two ways to use the integrate generated sequence to your
+own plc program:</p>
+<p>One way it’s find the generation path and manual import the xml file
+to your software.</p>
+<p>The other way is copy sequence from another TwinCAT program than
+manually paste the sequence file to your software. This way can open a
+temporary twinCat program to import the generated SFC.xml.Just push the
+“OpenTwincat” and “ImportToTwincat” button to fullfill this function in
+the software. It’s more convenient when using this way.</p>
+<p>After open/import the SFC.xml file,you can look at the outputbox
+message to check if it is successful(see the green box in the
+picture).</p>
+<p>P3.4</p>
+<h2 data-number="3.5" id="edit-bmk-config-parameter"><span class="header-section-number">3.5</span> Edit BMK config parameter</h2>
+<p>Because the BMK of some special peripherals is not fixed (such as
+presses/cameras/robots), we need to manually configure peripherals with
+unfixed BMK, and need to add rows in this screen.This config parameters
+will influence the generation of the SFC.xml file.</p>
+<p>Push the “Add line” button,will add a new line in the
+view,successively choose the peripheral ,Vendor and Type .Fill the BMK
+at the end , this BMK consist of only 4/5 letters or
+numbers.Examle:A850. Need to compatible with the mechanical BMK
+list.</p>
+<p>P3.5</p>
+<h2 data-number="3.6" id="config.json-file-load-default-parameter"><span class="header-section-number">3.6</span> Config.json file load default
+parameter</h2>
+<p>We can set the default view parameters by change in the config.json
+file in the file folder. In the config.json file saved the default value
+parameters. See the belowing picture.</p>
+<p>P3.6</p>
+<p>The software will read this file to load default parameter when start
+up.</p>
+<h2 data-number="3.7" id="opensave-relation-summary-data-table-and-bmk-config-parameters"><span class="header-section-number">3.7</span> Open/Save relation summary data
+table and BMK config parameters</h2>
+<p>There is also the file save/open function in this software main view
+view. Can only save data table and BMK configration data to the file.
+The file fomat is json. When you finish opening a software file ,you
+also need to update the data table in the main view and the BMK
+parameter in the BMK view by push the update button. If you don’t do
+this operation then the data won’t display.</p>
+<p>P3.7</p>
+<h2 data-number="3.8" id="edit-mermaid-graph-program-nodealternative"><span class="header-section-number">3.8</span> Edit mermaid graph program:
+node/alternative</h2>
+<p>As we have generated the mermaid graph . If we have some changes and
+need to change the logic ,we can edit the mermaid graph code ,then
+change the mermaid graph chart and the SFC.xml sequence.</p>
+<p>After generat the data table ,then you can push the “Generate” button
+to see the mermaid graph chart in the mermaid view.Mermaid graph chart
+is used to display the mermaid graph view after analyzing the CTS
+files.If not analyzing the files in the main windows ,the mermaid graph
+will not be displayed.</p>
+<p>As there is only parrallel branch in the CIROS planner and need to do
+some change in the generate sequence. The software can edit the mermaid
+graph code ,such as add/delete/change node ,add/delete alternative
+brach. This change can also synchronous to data table influence to
+generat SFC.xml file.It’s more flexible.</p>
+<p>Belowing is the operation step:</p>
+<p>1.Fill the parameter in the mermaid view,Change the mermaid graph
+code by push the view’s button.</p>
+<p>2.Push the “update” and “generate” button,the mermaid graph view will
+immidiatly update. You can check if your change is effective and
+reasonable.</p>
+<p>3.Change the view to main view, push the “MermaidUpdateTable” button
+to get change form mermaid graph code, then push the
+“MermaidGenerateXml” button to generate the SFC.xml file. now the change
+finished.</p>
+<p>The different between “GenerateBMK” and “GenerateID” button is that
+the graph chart will display by BMK or UniqueId.</p>
+<p>Display by BMK is more esay to understand.</p>
+<p>P3.8.1</p>
+<p>Display by UniqieId ,we can use this graph to copy the node ,then
+paste to the parameter.</p>
+<p>P3.8.2</p>
+<h3 data-number="3.8.1" id="parameter-editing-requirment"><span class="header-section-number">3.8.1</span> Parameter editing
+requirment:</h3>
+<p>1.When use “AddNode” function, the parameter “Node” must fill the
+UniqueID and not used before; When use the others function, the
+parameter fill the UniqueID that you can fine in the view.</p>
+<h2 data-number="3.9" id="generate-sfc.xml-from-mermaid-graph"><span class="header-section-number">3.9</span> generate SFC.xml from mermaid
+graph</h2>
+<p>This function only use when you changed the when manual edit the
+mermaid graph code.</p>
+<p>After changed the mermaid graph code ,we want to generat the new
+SFC.xml file.How to do?</p>
+<p>1.Change to the main view, push the “MermaidUpdateTable” , the data
+table will update .</p>
+<p>2.Push the “MermaidGenerateXml” button, it will generate a SFC.xml
+file by mermaid code and data table, the mermaid code supply the logic
+and the data table supply the data.</p>
+<h2 data-number="3.10" id="integrate-the-sfc.xml-file-to-your-own-program"><span class="header-section-number">3.10</span> Integrate the SFC.xml file to
+your own program</h2>
+<p>After generate the xml file, the “SfcXmlFilePath” will display the
+file path. We can use this file to integrate to your own plc
+program.</p>
+<p>When we have intergrate to your new plc program ,you first need to
+change the SFC program name , then do a OES/CPS export to change the
+declair box code.</p>
+<h1 data-number="4" id="ciros-planner-program-requirment"><span class="header-section-number">4</span> CIROS planner program
+requirment</h1>
+<h2 data-number="4.1" id="cycle-time-chart-edit"><span class="header-section-number">4.1</span> Cycle time chart edit</h2>
+<h3 data-number="4.1.1" id="cylinder-edit"><span class="header-section-number">4.1.1</span> Cylinder edit</h3>
+<p>Cylinder edit should like this:</p>
+<p>Merge with signals and actuators ,and the count must be correct.</p>
+<p>P4.1.1</p>
+<h3 data-number="4.1.2" id="servo-edit"><span class="header-section-number">4.1.2</span> Servo edit</h3>
+<p>If the servo have many commands,it should edit like this:</p>
+<p>1:First row is actuator and fill with BMK,other row add with
+operation (have the really command), then merge these elements.</p>
+<p>2:Merge all the operation and actuator.</p>
+<p>3:As the operation elements have no BMK parameter ,so you should add
+the the BMK information in the “Function description” column.</p>
+<p>P4.1.2</p>
+<h3 data-number="4.1.3" id="io-signal-edit"><span class="header-section-number">4.1.3</span> IO signal edit</h3>
+<p>IO signal edit should like this:</p>
+<p>P4.1.3</p>
+<h3 data-number="4.1.4" id="actuators-with-one-command-edit"><span class="header-section-number">4.1.4</span> Actuators with one command
+edit</h3>
+<p>Actuators with one command should edit like this:</p>
+<p>P4.1.4</p>
+<h3 data-number="4.1.5" id="actuators-with-more-than-one-command-edit"><span class="header-section-number">4.1.5</span> Actuators with more than one
+command edit</h3>
+<p>The same as the servo edit.</p>
+<h3 data-number="4.1.6" id="grouping-edit"><span class="header-section-number">4.1.6</span> Grouping edit</h3>
+<p>The machine may have many group unit. The group should devide like
+this(use the seperation line):</p>
+<p>P4.1.6</p>
+<p>This type of group deviding is not allowd,Because it will be complex
+to analyse the chart.</p>
+<p>P4.1.6.1</p>
+</body>
+</html>

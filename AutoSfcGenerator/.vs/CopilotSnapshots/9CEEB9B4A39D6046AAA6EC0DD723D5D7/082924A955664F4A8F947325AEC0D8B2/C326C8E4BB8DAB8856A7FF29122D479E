@@ -1,0 +1,199 @@
+﻿using SampWpfApp3.Helpers;
+using SampWpfApp3.Contracts.Services;
+using SampWpfApp3.Models;
+using SampWpfApp3.Services.Helpers;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Xml;
+
+namespace SampWpfApp3.Services.Helpers
+{
+ internal class SfcGenerator
+ {
+
+        // 我们可以把结果通过 GenerateResult 的引用来传递和修改
+        private readonly TableGenerateResult _result;
+        private readonly string _pouName;
+        private readonly string _mermaidGraph;
+        private readonly string _generateFilePath;
+        private readonly List<RelationsSummaryRow> _relationsList;
+        private readonly List<BmkConfiguration> _currentConfigurations;
+        public SfcGenerator( string PouName, List<RelationsSummaryRow> relationsList, string mermaidGraph, List<BmkConfiguration> currentConfigurations, string generateFilePath, TableGenerateResult result)
+        {
+            _relationsList = relationsList;
+            _pouName = PouName;
+            _generateFilePath = generateFilePath;
+            _mermaidGraph = mermaidGraph;
+            _currentConfigurations = currentConfigurations;
+            _result = result;
+        }
+
+        public void Execute()
+        {
+
+         // ------------------------------------------
+         //
+         // 你所有的 `sfc generate()` 复杂逻辑都放在这里
+         //
+         // ------------------------------------------
+
+         _result.DetailLogs.Add("--- execute Started ---");
+
+         if (!Directory.Exists(_generateFilePath))
+         {
+             _result.IsSuccess = false;
+             _result.SummaryMessage = "Analysis Failed: CiPlanner file not found.";
+             _result.DetailLogs.Add($"ERROR: File not found at {_generateFilePath}");
+             return; // 提前退出
+         }
+
+         // 1.Generate sfc.pou data
+         var generator = new SfcPouGenerator(_mermaidGraph, _relationsList, _currentConfigurations);
+         var sfcBody = generator.GenerateSfc();
+         string actPouName = _pouName.Trim(); // 将 POU 名称去掉空格
+         string pouName = actPouName;
+	     string pouObjectId = Guid.NewGuid().ToString();
+          var pou = new Pou
+          {
+              Name = pouName,
+              PouType = "functionBlock",
+              Body = new PouBody { SFC = sfcBody }, // Assign the generated SFC object
+              Actions = generator.PouActions, // Assign the actions created during generation
+        
+                   Interface = new PouInterface
+                   {
+                      LocalVars = new LocalVars
+                      {
+                          Variables = new List<Variable>
+                          {
+                              new Variable { Name = "_testBool", Type = new VariableType { BoolType = new object() } }
+                          }
+                      },
+                      // Add PouInheritance to PouInterface's AddData
+                      AddData = new AddData
+                      {
+                          DataElements =
+                          {
+                              new DataElement
+                              {
+                                  Name = PlcopenXmlNamespaces.PouInheritance,
+                                  HandleUnknown = "implementation",
+                                  Inheritance = new Inheritance { Extends = "OpconSfcChain" }
+                              }
+                          }
+                      }
+                  },
+                  AddData = new AddData
+                  {
+                      DataElements =
+                      {
+                          new DataElement { Name = PlcopenXmlNamespaces.ObjectId, HandleUnknown = "discard", ObjectId = pouObjectId },
+                          // Add SFCSettings
+                          new DataElement
+                          {
+                              Name = PlcopenXmlNamespaces.SfcSettings,
+                              HandleUnknown = "implementation",
+                              SFCSettings = new SFCSettings()
+                          },
+                          // Add InterfaceAsPlainText
+                          new DataElement
+                          {
+                              Name = PlcopenXmlNamespaces.InterfaceAsPlainText,
+                              HandleUnknown = "implementation",
+                              InterfaceAsPlainText = new InterfaceAsPlainText
+                              {
+                                  XhtmlContent = new XmlDocument().CreateCDataSection(
+                                      $"FUNCTION_BLOCK {pouName} EXTENDS OpconSfcChain\n//\nVAR\n\t_testBool   : BOOL;\nEND_VAR"
+                                  )
+                              }
+                          }
+                      }
+                  }
+          };
+          _result.DetailLogs.Add("--- Generate sfc.Pou data done ---");
+
+         // 2. Create the final Project object
+         // 创建Project对象
+         Project project = new Project();
+         project.Types.Pous.Add(pou);
+         // 确保 ContentHeader 的 AddData 只包含 ProjectInformation
+         project.ContentHeader.AddData.DataElements.Add(new DataElement
+         {
+             Name = PlcopenXmlNamespaces.ProjectInformation,
+             HandleUnknown = "implementation",
+             ProjectInformation = new ProjectInformation() // 明确只设置 ProjectInformation 属性
+             // 其他 DataElement 的属性 (ObjectId, attributes, ProjectStructure, Inheritance, SFCSettings, InterfaceAsPlainText)
+             // 在这里不会被显式设置，由于 DataElement 实现了 IXmlSerializable，它们也绝不会被输出
+         });
+         // 将ProjectStructure添加到主Project的AddData中
+         project.AddData.DataElements.Add(new DataElement
+         {
+             Name = PlcopenXmlNamespaces.ProjectStructure,
+             HandleUnknown = "discard",
+             ProjectStructure = new ProjectStructure
+             {
+                 Items = new List<ProjectStructureItem>
+                 {
+                     new Folder
+                     {
+                         Name = "Station",
+                         Items = new List<ProjectStructureItem>
+                         {
+                             new Folder
+                             {
+                                 Name = "Module1",
+                                 Items = new List<ProjectStructureItem>
+                                 {
+                                     new ProjectStructureObject
+                                     {
+                                         Name = pou.Name,
+                                         ObjectId = pou.AddData.DataElements.FirstOrDefault(d => d.Name == PlcopenXmlNamespaces.ObjectId)?.ObjectId ?? Guid.NewGuid().ToString(),
+                                         Objects = pou.Actions.Select(a => new ProjectStructureObject
+                                         {
+                                             Name = a.Name,
+                                             ObjectId = a.AddData.DataElements.FirstOrDefault(d => d.Name == PlcopenXmlNamespaces.ObjectId)?.ObjectId ?? Guid.NewGuid().ToString()
+                                         }).ToList()
+                                     }
+                                 }
+                             }
+                         }
+                     }
+                 }
+             }
+         });
+         _result.DetailLogs.Add("--- Generate final Project object done ---");
+        
+        
+         // 3. Serialize the complete project object to XML string
+         SerializeToXml serializeToXml = new SerializeToXml();
+         string plcopenXml = serializeToXml.Serialize(project);
+         //生成 sfc.xml 的文件名后缀
+         
+         string timeh_m = DateTime.Now.ToString("HH_mm");
+         string fileName = pouName + "_" + timeh_m + ".xml"; 
+         //string filePath1 = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, fileName);
+         string filePath1 =  Path.Combine(_generateFilePath, fileName);
+         //_generateFilePath = filePath1; // 返回生成的 XML 文件路径
+         try
+           {
+               File.WriteAllText(filePath1, plcopenXml, new System.Text.UTF8Encoding());
+                _result.DetailLogs.Add("--- Serialize the complete project done ---");
+                _result.DetailLogs.Add($"XML  file has successfully saved to: {filePath1}");
+           }
+           catch (Exception ex)
+           {
+                _result.DetailLogs.Add($"error occured when saving xml file: {ex.Message}");
+           }
+
+         _result.GeneratePath = filePath1;
+         // 解析完成
+         _result.IsSuccess = true;
+         _result.DetailLogs.Add("--- sfc.xml file generating Finished ---");
+    }
+
+
+ }
+}

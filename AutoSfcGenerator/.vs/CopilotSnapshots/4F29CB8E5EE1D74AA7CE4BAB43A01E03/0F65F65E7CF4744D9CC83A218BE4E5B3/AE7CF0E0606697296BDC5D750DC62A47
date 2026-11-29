@@ -1,0 +1,215 @@
+﻿using SampWpfApp3.Contracts.Services;
+using SampWpfApp3.Models;
+using SampWpfApp3.Helpers;
+using System.IO;
+
+namespace SampWpfApp3.Services.Helpers
+{
+    // 这是一个内部助手，不需要接口，也不在DI中注册.
+    // 它只被 AnalysisService "new" 出来使用.
+    internal class ModxAnalyzer
+    {
+        // 我们可以把结果通过 AnalysisResult 的引用来传递和修改
+        private readonly AnalysisModxResult _result;
+        private readonly string _ciPlannerModxFile;
+        private readonly List<RelationsSummaryRow> _relationsList;
+
+        public ModxAnalyzer(string ciPlannerModxFile,List<RelationsSummaryRow> relationsList, AnalysisModxResult result)
+        {
+            _relationsList = relationsList;
+            _ciPlannerModxFile = ciPlannerModxFile;
+            _result = result;
+        }
+
+        public void Execute()
+        {
+            // ------------------------------------------
+            //
+            // 你所有的 `analysisModx()` 复杂逻辑都放在这里
+            //
+            // ------------------------------------------
+
+            var deviceDataList = new List<DeviceData>();
+            _result.DetailLogs.Add("--- ModxAnalyzer Started ---");
+
+            if (!File.Exists(_ciPlannerModxFile))
+            {
+                _result.IsSuccess = false;
+                _result.SummaryMessage = "Analysis Failed: CiPlanner file not found.";
+                _result.DetailLogs.Add($"ERROR: File not found at {_ciPlannerModxFile}");
+                return; // 提前退出
+            }
+
+            // ... 分析逻辑 ...
+            try
+            {
+                ///First: analysis modx file,get deviceDataList result
+                ///1.解析modx 文件,得到 deviceDataList
+                string fileContent = File.ReadAllText(_ciPlannerModxFile);
+                var parser = new SParser();
+                var allParsedNodes = parser.Parse(fileContent); // 这将返回一个包含一个 'environment' 节点的列表
+            
+                if (allParsedNodes == null || !allParsedNodes.Any())
+                {
+                    _result.SummaryMessage = "Error: The parser failed to parse any SNode. Please check the file content and parser logic.";
+                    _result.DetailLogs.Add("Error: The parser failed to parse any SNode. Please check the file content and parser logic.") ;
+                }
+                _result.SummaryMessage = $"The parser successfully parsed {allParsedNodes.Count} top-level SNodes."; // 预期为 1
+                _result.DetailLogs.Add($"The parser successfully parsed {allParsedNodes.Count} top-level SNodes."); // 预期为 1
+            
+                SNode environmentNode = allParsedNodes.FirstOrDefault(n => n.Name == "environment");
+            
+                if (environmentNode == null)
+                {
+                    _result.SummaryMessage = "Error: 'environment' node not found at the top level. Please check the file structure.";
+                    _result.DetailLogs.Add("Error: 'environment' node not found at the top level. Please check the file structure.");
+                }
+            
+                _result.SummaryMessage = $"Environment node found: Name='{environmentNode.Name}', Version='{environmentNode.Values.LastOrDefault()}'";
+                _result.DetailLogs.Add($"The environmental node includes {environmentNode.Children.Count} sub node.");
+            
+                // 将 environment 节点的子节点（即所有的 object 节点）传递给 DataExtractor
+                // 这里我们假设所有的 object 节点都是 environment 的直接子节点
+                var objectNodes = environmentNode.Children.Where(c => c.Name == "object").ToList();
+            
+                if (!objectNodes.Any())
+                {
+                    _result.SummaryMessage = "Warning: No 'object' nodes found under the 'environment' node. No device data available for extraction.";
+                    _result.DetailLogs.Add("Warning: No 'object' nodes found under the 'environment' node. No device data available for extraction.");
+                }
+                _result.SummaryMessage = $"Found {objectNodes.Count} 'object' nodes from the environment node, starting to extract data.";
+                _result.DetailLogs.Add($"Found {objectNodes.Count} 'object' nodes from the environment node, starting to extract data.");
+            
+            
+                var extractor = new ModxDataExtractor();
+                // DataExtractor 现在接收的是 'object' 节点的列表
+                 deviceDataList = extractor.Extract(objectNodes); 
+            
+                if (!deviceDataList.Any())
+                {
+                    _result.SummaryMessage = "Warning: The data extractor failed to extract any device data.";
+                    _result.DetailLogs.Add("Warning: The data extractor failed to extract any device data.");
+                }
+                else
+                {
+                    _result.SummaryMessage = $"Successfully extracted {deviceDataList.Count} pieces of device data.";
+                    _result.DetailLogs.Add($"Successfully extracted {deviceDataList.Count} pieces of device data.");
+                    //var outputWriter = new OutputWriter();
+                    //outputWriter.WriteConsoleTable(deviceDataList);
+                    //outputWriter.WriteCsvFile(deviceDataList);
+                }
+            }
+            catch (FileNotFoundException)
+            {
+                _result.SummaryMessage = $"Error: File not found'{_ciPlannerModxFile}'";
+                _result.DetailLogs.Add($"Error: File not found'{_ciPlannerModxFile}'");
+            }
+            catch (FormatException ex)
+            {
+                _result.SummaryMessage = $"Error: File format parsing failed. {ex.Message}";
+                _result.DetailLogs.Add($"Error: File format parsing failed. {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                _result.SummaryMessage = $"An unknown error has occurred: {ex.Message}";
+                _result.DetailLogs.Add ( $"An unknown error has occurred: {ex.Message}");
+            }
+            
+            
+
+           ///Second: analysis deviceDataList ,fill comments
+           ///2.解析deviceDataList ,fill comments
+           if (deviceDataList == null || !_relationsList.Any())
+           {
+               _result.SummaryMessage = "Warning: RelationsSummaryRow table is empty，cann't fill comments.";
+               _result.DetailLogs.Add("Warning: RelationsSummaryRow table is empty，cann't fill comments.");
+               return;
+           }
+           if (deviceDataList == null || !deviceDataList.Any())
+        {
+            _result.SummaryMessage = "Warning: RelationsSummaryRow table is empty，cann't fill comments.";
+            _result.DetailLogs.Add("Warning: RelationsSummaryRow table is empty，cann't fill comments.");
+            // 可以在这里选择是否将所有 comments 设置为 N/A
+            foreach (var relationRow in _relationsList)
+            {
+                relationRow.Comments = "N/A (DeviceData list empty)";
+            }
+            return;
+        }
+           
+           foreach (var relationRow in _relationsList)
+           {
+               string targetObjectName = null;
+               string ioIndexString = null;
+           
+               // 2.1. 拆分 Object_Action_IoName
+               int lastUnderscoreIndex = relationRow.ObjectNameActionIoName?.LastIndexOf('_') ?? -1;
+           
+               if (lastUnderscoreIndex != -1)
+            {
+                targetObjectName = relationRow.ObjectNameActionIoName.Substring(0, lastUnderscoreIndex);
+                ioIndexString = relationRow.ObjectNameActionIoName.Substring(lastUnderscoreIndex + 1);
+            }
+               else
+            {
+                // 如果没有下划线，或者 ObjectNameActionIoName 为空，则无法解析
+                relationRow.Comments = "N/A (Invalid Object_Action_IoName format)";
+                continue; // 跳过当前行
+            }
+           
+               // 2.2. 查找对应的 DeviceData 行 (不区分大小写)
+               var matchingDevice = deviceDataList.FirstOrDefault(d => 
+                   d.ObjectName?.Equals(targetObjectName, StringComparison.OrdinalIgnoreCase) ?? false);
+           
+               if (matchingDevice == null)
+               {
+                   relationRow.Comments = "N/A (Matching DeviceData not found)";
+                   continue; // 跳过当前行
+               }
+           
+               // 2.3. 根据 Type 和 ioIndexString 确定 DeviceData 列并获取值
+               string commentValue = null;
+               // 尝试将 Type 和 ioIndexString 转换为整数，以确保安全地使用 switch 和索引
+               if (int.TryParse(relationRow.Type.ToString(), out int relationType) && int.TryParse(ioIndexString, out int ioIndex))
+               {
+                   switch (relationType)
+                   {
+                       case 5: // 对应 DeviceData 的 DiX
+                           if (ioIndex == 0) commentValue = matchingDevice.Bmk + matchingDevice.Di0;
+                           else if (ioIndex == 1) commentValue = matchingDevice.Bmk + matchingDevice.Di1;
+                           else if (ioIndex == 2) commentValue = matchingDevice.Bmk + matchingDevice.Di2;
+                           else if (ioIndex == 3) commentValue = matchingDevice.Bmk + matchingDevice.Di3;
+                           else if (ioIndex == 4) commentValue = matchingDevice.Bmk + matchingDevice.Di4;
+                           else if (ioIndex == 5) commentValue = matchingDevice.Bmk + matchingDevice.Di5;
+                           // 更多 DiX 属性可以在这里添加
+                           break;
+                       case 3: // 对应 DeviceData 的 DoX
+                           if (ioIndex == 0) commentValue = matchingDevice.Bmk + matchingDevice.Do0;
+                           else if (ioIndex == 1) commentValue = matchingDevice.Bmk + matchingDevice.Do1;
+                           else if (ioIndex == 2) commentValue = matchingDevice.Bmk + matchingDevice.Do2;
+                           else if (ioIndex == 3) commentValue = matchingDevice.Bmk + matchingDevice.Do3;
+                           else if (ioIndex == 4) commentValue = matchingDevice.Bmk + matchingDevice.Do4;
+                           else if (ioIndex == 5) commentValue = matchingDevice.Bmk + matchingDevice.Do5;
+                           // 更多 DoX 属性可以在这里添加
+                           break;
+                       default:
+                           // 其他 Type 值不处理
+                           break;
+                   }
+               }
+               
+               // 2.4. 赋值给 comments
+               relationRow.Comments = commentValue ?? "N/A (Comment not applicable/found)";
+               relationRow.BMK = relationRow.Comments?.Split(' ')[0];
+               }
+           
+            _result.ModxResult = _relationsList;
+            // 解析完成
+            _result.IsSuccess = true; 
+            //_result.DetailLogs.Add("---Modx file check passed.");
+            _result.DetailLogs.Add("--- ModxAnalyzer Finished ---");
+            }
+  
+    }
+    
+}

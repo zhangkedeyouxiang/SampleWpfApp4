@@ -1,0 +1,4 @@
+1.Information.md delete all picture ,get Information_translate.md file.
+2.Run creat_htmlChinese.bat , get information_translate.html file.
+3.Use translation tool translate information_translate.html to Information_translate_Chinese.html file.
+4.Compare Information_translate_Chinese.html and Information.html file, add the pic information from Information.html file.

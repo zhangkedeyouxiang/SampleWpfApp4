@@ -1,0 +1,248 @@
+[
+  {
+    "Name": "Vision",
+    "Vendors": [
+      {
+        "Name": "Cognex",
+        "Types": [
+          { "Name": "Insight2000" },
+          { "Name": "Insight5000/7000/8400/Micro1000" }
+        ]
+      },
+      {
+        "Name": "General",
+        "Types": [
+          { "Name": "Oms/Neurocheck5/Neurocheck6" }
+        ]
+      },
+      {
+        "Name": "TCP/IP",
+        "Types": [
+          { "Name": "Hikvision/VisionIpc" }
+        ]
+      },
+      {
+        "Name": "Keyence",
+        "Types": [
+          { "Name": "Vs_L500CX" },
+          { "Name": "Lj_X8000" },
+          { "Name": "XG_X_2xxx" },
+          { "Name": "TM-X5000" }
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "Monitor",
+    "Vendors": [
+      {
+        "Name": "Burster",
+        "Types": [
+          { "Name": "DigiForce9307" },
+          { "Name": "DigiForce9311" }
+        ]
+      },
+      {
+        "Name": "Kistler",
+        "Types": [
+          { "Name": "BL5867B/TL5877B0/TL5877" }
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "Press",
+    "Vendors": [
+      {
+        "Name": "Kistler",
+        "Types": [
+          { "Name": "MaXYmos_5847" }
+        ]
+      },
+      {
+        "Name": "Promess",
+        "Types": [
+          { "Name": "Sp_V5/Ufm5" },
+          { "Name": "Rx" }
+        ]
+      },
+      {
+        "Name": "Leetx",
+        "Types": [
+          { "Name": "EPS_CB" }
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "LaserMarking",
+    "Vendors": [
+      {
+        "Name": "Foba",
+        "Types": [
+          { "Name": "MarkUs" }
+        ]
+      },
+      {
+        "Name": "Keyence",
+        "Types": [
+          { "Name": "MDx" }
+        ]
+      },
+      {
+        "Name": "Panasonic",
+        "Types": [
+          { "Name": "LP-V/LP-Z" }
+        ]
+      },
+      {
+        "Name": "Trumpf",
+        "Types": [
+          { "Name": "TruTops_Mark_3D" }
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "Welding",
+    "Vendors": [
+      {
+        "Name": "Trumpf",
+        "Types": [
+          { "Name": "CPX_controller" },
+          { "Name": "TRUDISK_1021" }
+        ]
+      },
+      {
+        "Name": "Miyachi",
+        "Types": [
+          { "Name": "Mawa300b" }
+        ]
+      },
+      {
+        "Name": "IPG",
+        "Types": [
+          { "Name": "YLS_Laser" }
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "MeasureSensor",
+    "Vendors": [
+      {
+        "Name": "Keyence",
+        "Types": [
+          { "Name": "CL-EC100" },
+          { "Name": "DL-EC1A(GT2/GT/IL/IG/IB/SK1000)" },
+          { "Name": "DL-EC1A(IV2/IV3)" },
+          { "Name": "DL-EC1A(IX)" },
+          { "Name": "IV4-CU1/GCU1" }
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "Robot",
+    "Vendors": [
+      {
+        "Name": "KUKA",
+        "Types": [
+          { "Name": "KRC4" }
+        ]
+      },
+      {
+        "Name": "Staeubli",
+        "Types": [
+          { "Name": "Cs8c/Cs9" }
+        ]
+      },
+      {
+        "Name": "Abb",
+        "Types": [
+          { "Name": "IRC5" }
+        ]
+      },
+      {
+        "Name": "FANUC",
+        "Types": [
+          { "Name": "R30iB" }
+        ]
+      },
+      {
+        "Name": "Epson",
+        "Types": [
+          { "Name": "RC700" }
+        ]
+      },
+      {
+        "Name": "UR",
+        "Types": [
+          { "Name": "E-Series" }
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "Screwer",
+    "Vendors": [
+      {
+        "Name": "Rexroth",
+        "Types": [
+          { "Name": "CS351" },
+          { "Name": "Ke350" }
+        ]
+      },
+      {
+        "Name": "Weber",
+        "Types": [
+          { "Name": "C50S" }
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "Printer",
+    "Vendors": [
+      {
+        "Name": "Zebra",
+        "Types": [
+          { "Name": "Zebra" }
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "InputDevice",
+    "Vendors": [
+      {
+        "Name": "Captron",
+        "Types": [
+          { "Name": "CaptronSwitch" }
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "BasMove",
+    "Vendors": [
+      {
+        "Name": "General",
+        "Types": [
+          { "Name": "BasMove3Pos" }
+        ]
+      }
+    ]
+  },
+  {
+    "Name": "Scanner",
+    "Vendors": [
+      {
+        "Name": "Keyence",
+        "Types": [
+          { "Name": "Sr1000/Sr2000/Sr750" }
+        ]
+      }
+    ]
+  }
+]

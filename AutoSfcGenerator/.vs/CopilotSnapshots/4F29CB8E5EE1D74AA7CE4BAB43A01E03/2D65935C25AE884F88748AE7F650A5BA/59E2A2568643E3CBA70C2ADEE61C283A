@@ -1,0 +1,131 @@
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using SampWpfApp3.Models;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Text.RegularExpressions;
+
+namespace SampWpfApp3.ViewModels
+{
+    // 继承 ObservableObject 获得 SetProperty 能力
+    public class ConfigRowViewModel : ObservableObject, IDataErrorInfo
+    {
+        // 数据源 (从父级传入，避免重复请求服务)
+        public List<PeripheralNode> AllPeripherals { get; }
+
+        public ObservableCollection<VendorNode> AvailableVendors { get; } = new ObservableCollection<VendorNode>();
+        public ObservableCollection<TypeNode> AvailableTypes { get; } = new ObservableCollection<TypeNode>();
+
+        public ConfigRowViewModel(List<PeripheralNode> allPeripherals)
+        {
+            AllPeripherals = allPeripherals;
+        }
+
+        // --- 属性定义 ---
+
+        private PeripheralNode _selectedPeripheral;
+        public PeripheralNode SelectedPeripheral
+        {
+            get => _selectedPeripheral;
+            set
+            {
+                if (SetProperty(ref _selectedPeripheral, value))
+                {
+                    UpdateVendorOptions();
+                }
+            }
+        }
+
+        private VendorNode _selectedVendor;
+        public VendorNode SelectedVendor
+        {
+            get => _selectedVendor;
+            set
+            {
+                if (SetProperty(ref _selectedVendor, value))
+                {
+                    UpdateTypeOptions();
+                }
+            }
+        }
+
+        private TypeNode _selectedType;
+        public TypeNode SelectedType
+        {
+            get => _selectedType;
+            set => SetProperty(ref _selectedType, value);
+        }
+
+        private string _bmkInput = string.Empty;
+        public string BmkInput
+        {
+            get => _bmkInput;
+            set
+            {
+                if (SetProperty(ref _bmkInput, value))
+                {
+                    // 通知 BmkError 更新
+                    OnPropertyChanged(nameof(BmkError));
+                }
+            }
+        }
+
+        public string BmkError => this[nameof(BmkInput)];
+
+        // --- 级联逻辑 ---
+
+        private void UpdateVendorOptions()
+        {
+            SelectedVendor = null;
+            AvailableVendors.Clear();
+            SelectedType = null;
+            AvailableTypes.Clear();
+
+            if (SelectedPeripheral != null)
+            {
+                foreach (var vendor in SelectedPeripheral.Vendors)
+                {
+                    AvailableVendors.Add(vendor);
+                }
+            }
+        }
+
+        private void UpdateTypeOptions()
+        {
+            SelectedType = null;
+            AvailableTypes.Clear();
+
+            if (SelectedVendor != null)
+            {
+                foreach (var type in SelectedVendor.Types)
+                {
+                    AvailableTypes.Add(type);
+                }
+            }
+        }
+
+        // --- 验证逻辑 ---
+
+        public string Error => string.Empty;
+
+        public string this[string columnName]
+        {
+            get
+            {
+                if (columnName == nameof(BmkInput))
+                {
+                    if (string.IsNullOrWhiteSpace(BmkInput))
+                        return "Bmk 不能为空。";
+
+                    // 使用你的正则
+                    var regex = new Regex(@"^[A-Za-z]{2,3}\d{3}[A-Za-z]\d{3}([A-Za-z]\d?)?$");
+                    if (!regex.IsMatch(BmkInput))
+                    {
+                        return "Format error. Example: Wp102M711/LocB830A";
+                    }
+                }
+                return string.Empty;
+            }
+        }
+    }
+}

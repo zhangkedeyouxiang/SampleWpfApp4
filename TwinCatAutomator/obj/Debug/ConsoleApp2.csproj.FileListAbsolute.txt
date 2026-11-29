@@ -1,0 +1,10 @@
+C:\Users\ZNK1CNG\Documents\PeProjects\console\test1\ConsoleApp2\obj\Debug\ConsoleApp2.csproj.AssemblyReference.cache
+C:\Users\ZNK1CNG\Documents\PeProjects\console\test1\ConsoleApp2\obj\Debug\Interop.TCatPlcCtrl.dll
+C:\Users\ZNK1CNG\Documents\PeProjects\console\test1\ConsoleApp2\obj\Debug\ConsoleApp2.csproj.ResolveComReference.cache
+C:\Users\ZNK1CNG\Documents\PeProjects\console\test1\ConsoleApp2\obj\Debug\ConsoleApp2.csproj.CoreCompileInputs.cache
+C:\Users\ZNK1CNG\Documents\PeProjects\console\test1\ConsoleApp2\bin\Debug\ConsoleApp2.exe.config
+C:\Users\ZNK1CNG\Documents\PeProjects\console\test1\ConsoleApp2\bin\Debug\ConsoleApp2.exe
+C:\Users\ZNK1CNG\Documents\PeProjects\console\test1\ConsoleApp2\bin\Debug\ConsoleApp2.pdb
+C:\Users\ZNK1CNG\Documents\PeProjects\console\test1\ConsoleApp2\obj\Debug\ConsoleApp2.exe
+C:\Users\ZNK1CNG\Documents\PeProjects\console\test1\ConsoleApp2\obj\Debug\ConsoleApp2.pdb
+C:\Users\ZNK1CNG\Documents\PeProjects\console\test1\ConsoleApp2\obj\Debug\ConsoleApp2.exe.config

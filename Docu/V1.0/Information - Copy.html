@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PLC 软件设计树状图 (Canvas)</title>
+    <!-- 引入 Tailwind CSS 用于快速布局和样式 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 D3.js 用于数据处理和布局计算 -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        /* 使用 Inter 字体 */
+        body {
+            font-family: 'Inter', 'Helvetica Neue', 'Arial', 'sans-serif';
+        }
+        /* 确保 canvas 填满其容器 */
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8">
+        <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
+            <!-- 标题栏 -->
+            <div class="p-5 border-b border-gray-200">
+                <h1 class="text-2xl font-bold text-gray-900">PLC 软件设计分类</h1>
+                <p class="text-sm text-gray-600 mt-1">使用 D3.js 布局并渲染在 Canvas 上。点击节点可展开/折叠。</p>
+            </div>
+            
+            <!-- Canvas 容器 -->
+            <div id="canvas-container" class="w-full" style="height: 75vh;">
+                <!-- Canvas 元素将在这里绘制 -->
+                <canvas id="treeCanvas"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // 1. PLC 软件设计数据 (基于之前的聊天)
+        // 我精简并结构化了数据以便于可视化
+        const treeData = {
+            "name": "PLC 软件设计",
+            "children": [
+                {
+                    "name": "项目启动与需求",
+                    "children": [
+                        {
+                            "name": "需求分析",
+                            "children": [
+                                { "name": "功能需求" },
+                                { "name": "性能需求" },
+                                { "name": "安全与合规" }
+                            ]
+                        },
+                        {
+                            "name": "硬件选型与配置",
+                            "children": [
+                                { "name": "PLC (CPU) 选型" },
+                                { "name": "I/O 模块" },
+                                { "name": "通信模块" }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "name": "软件架构设计",
+                    "children": [
+                        { "name": "编程标准" },
+                        { "name": "模块化" },
+                        {
+                            "name": "设计模式",
+                            "children": [
+                                { "name": "状态机" },
+                                { "name": "封装 (FB/FC)" }
+                            ]
+                        },
+                        {
+                            "name": "数据管理",
+                            "children": [
+                                { "name": "UDT" },
+                                { "name": "数据块 (DB)" }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "name": "编程实现",
+                    "children": [
+                        { "name": "编程语言 (IEC 61131-3)" },
+                        { "name": "功能模块" },
+                        { "name": "通信" }
+                    ]
+                },
+                {
+                    "name": "HMI/SCADA 设计",
+                    "children": [
+                        { "name": "画面设计" },
+                        { "name": "报警管理" },
+                        { "name": "数据记录" }
+                    ]
+                },
+                {
+                    "name": "测试与调试",
+                    "children": [
+                        { "name": "仿真 (FAT)" },
+                        { "name": "现场调试 (SAT)" }
+                    ]
+                },
+                {
+                    "name": "文档与维护",
+                    "children": [
+                        { "name": "技术文档" },
+                        { "name": "版本控制" }
+                    ]
+                }
+            ]
+        };
+
+        // 2. 初始化变量
+        const canvas = document.getElementById('treeCanvas');
+        const context = canvas.getContext('2d');
+        const container = document.getElementById('canvas-container');
+
+        // D3 布局
+        const treeLayout = d3.tree();
+        const margin = { top: 30, right: 120, bottom: 30, left: 160 };
+
+        // 根节点数据 (D3 Hierarchy)
+        let root = d3.hierarchy(treeData);
+        let allNodes = []; // 用于存储所有节点的位置，以便点击检测
+
+        // 3. 响应式调整和绘制函数
+        function resizeAndDraw() {
+            // 获取容器尺寸
+            const rect = container.getBoundingClientRect();
+            
+            // --- 处理高 DPI (Retina) 屏幕 ---
+            // 获取设备像素比
+            const dpr = window.devicePixelRatio || 1;
+            
+            // 设置 canvas 的“真实”像素尺寸
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+
+            // 设置 canvas 的 CSS 显示尺寸
+            canvas.style.width = `${rect.width}px`;
+            canvas.style.height = `${rect.height}px`;
+
+            // 缩放画布上下文，以便我们能以“CSS 像素”进行绘制
+            context.setTransform(dpr, 0, 0, dpr, 0, 0); 
+            // 注意：d3.tree size 使用的是“CSS 像素”尺寸
+            draw(rect.width, rect.height);
+        }
+
+        // 4. 核心绘制函数
+        function draw(width, height) {
+            // 清空画布
+            // context.save() 和 context.restore() 之间的
+            // context.setTransform(dpr, 0, 0, dpr, 0, 0)
+            // 会导致 clearRect 表现不一致，所以我们用 fillRect
+            context.save();
+            context.resetTransform(); // 重置变换，确保清除整个画布
+            context.fillStyle = '#ffffff'; // 白色背景
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.restore(); // 恢复 dpr 缩放
+            
+            // 更新 D3 树布局的尺寸
+            // [height, width] 使其成为一个水平（从左到右）的树
+            const innerWidth = width - margin.left - margin.right;
+            const innerHeight = height - margin.top - margin.bottom;
+            treeLayout.size([innerHeight, innerWidth]);
+
+            // 计算新布局
+            const tree = treeLayout(root);
+            allNodes = tree.descendants(); // 存储所有节点以备点击
+
+            // 将绘图上下文平移到边距内
+            context.save();
+            context.translate(margin.left, margin.top);
+
+            // --- A. 绘制连线 (Links) ---
+            context.beginPath();
+            context.strokeStyle = '#ccc'; // 连线颜色
+            context.lineWidth = 1.5;
+            
+            const linkGenerator = d3.linkHorizontal()
+                .x(d => d.y) // d.y 是 D3 布局中的 x 坐标
+                .y(d => d.x); // d.x 是 D3 布局中的 y 坐标
+            
+            // D3 v6+ 需要 .context(context) 来绘制到 canvas
+            linkGenerator.context(context);
+            
+            tree.links().forEach(link => {
+                linkGenerator(link);
+            });
+            context.stroke();
+
+            // --- B. 绘制节点 (Nodes) 和文本 ---
+            allNodes.forEach(node => {
+                context.save();
+                // 移动到节点位置 (x, y 在 D3 中是互换的)
+                context.translate(node.y, node.x);
+
+                // 绘制圆圈
+                context.beginPath();
+                context.arc(0, 0, 6, 0, 2 * Math.PI); // 半径为 6
+                
+                // 节点颜色
+                if (node._children) {
+                    context.fillStyle = '#1d4ed8'; // 蓝色 (已折叠)
+                } else if (node.children) {
+                    context.fillStyle = '#374151'; // 深灰色 (展开的父节点)
+                } else {
+                    context.fillStyle = '#9ca3af'; // 浅灰色 (叶节点)
+                }
+                context.fill();
+                context.strokeStyle = '#ffffff'; // 白色描边，使其看起来更清晰
+                context.lineWidth = 2;
+                context.stroke();
+
+                // 绘制文本
+                context.font = '13px Inter';
+                context.fillStyle = '#111827'; // 文本颜色
+                
+                // 根据是父节点还是叶节点调整文本位置
+                if (node.children || node._children) {
+                    context.textAlign = 'end';
+                    context.fillText(node.data.name, -10); // 放在节点左侧
+                } else {
+                    context.textAlign = 'start';
+                    context.fillText(node.data.name, 10); // 放在节点右侧
+                }
+                
+                context.restore();
+            });
+
+            context.restore(); // 恢复到原始的上下文状态
+        }
+
+        // 5. 点击事件处理 (展开/折叠)
+        canvas.addEventListener('click', (event) => {
+            // 获取 canvas 上的点击坐标 (CSS 像素)
+            const rect = canvas.getBoundingClientRect();
+            const x = event.clientX - rect.left;
+            const y = event.clientY - rect.top;
+
+            // 查找被点击的节点
+            // 我们需要检查相对于边距的坐标
+            const clickedNode = allNodes.find(node => {
+                // (node.y, node.x) 是 D3 布局中的 (x, y) 坐标
+                const nodeX = node.y + margin.left;
+                const nodeY = node.x + margin.top;
+                
+                // 计算点击位置和节点圆心之间的距离
+                const dist = Math.sqrt((x - nodeX)**2 + (y - nodeY)**2);
+                
+                // 10px 的点击半径
+                return dist < 10; 
+            });
+
+            if (clickedNode) {
+                // 切换折叠/展开
+                if (clickedNode.children) {
+                    // 折叠：将 children 存到 _children，并清空 children
+                    clickedNode._children = clickedNode.children;
+                    clickedNode.children = null;
+                } else {
+                    // 展开：从 _children 恢复 children
+                    clickedNode.children = clickedNode._children;
+                    clickedNode._children = null;
+                }
+                
+                // 重新计算布局并绘制
+                // 注意：这里我们重新计算整个树，对于大型树可能较慢，
+                // 但对于此示例来说简单有效。
+                resizeAndDraw();
+            }
+        });
+
+        // 6. 初始加载和窗口大小调整
+        // 初始折叠所有子节点，只显示第一层
+        root.children.forEach(child => {
+            if (child.children) {
+                child._children = child.children;
+                child.children = null;
+            }
+        });
+        
+        window.addEventListener('resize', resizeAndDraw);
+        resizeAndDraw(); // 初始绘制
+
+    </script>
+
+</body>
+</html>

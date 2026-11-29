@@ -1,0 +1,549 @@
+﻿using EnvDTE;
+using System;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+using System.Text;
+using System.Threading;
+using TCatSysManagerLib;
+//using TCatPlcLib;
+
+namespace CreateTwinCATProject
+{
+
+    /// <summary>
+    /// 封装所有TwinCAT自动化逻辑的主类。
+    /// </summary>
+    public class TwinCatAutomator
+    {
+        private EnvDTE.DTE dte = null;
+        private string solutionPath = @"C:\Temp\MyTwinCATSolution3";
+        //private string solutionPath = "";
+        private string solutionName = "PlcProject.sln";
+        private string solutionFullName;
+        private string projectName = "MyTwinCATSolution3";
+        private const string plcProjectName = "PlcProject";
+        private const string progId = "VisualStudio.DTE.12.0";   //vs2013
+        //private const string progId = "TcXaeShell.DTE.15.0";   //shell 
+        //private const string progId = "VisualStudio.DTE.16.0";   //vs2019
+
+
+        // --- 新增：用于访问正在运行对象表(ROT)的 P/Invoke 定义 ---
+        [DllImport("ole32.dll")]
+        private static extern int GetRunningObjectTable(int reserved, out IRunningObjectTable prot);
+        [DllImport("ole32.dll")]
+        private static extern int CreateBindCtx(int reserved, out IBindCtx ppbc);
+        //// --- 将DTE对象设为静态，以便在多次操作中共享 ---
+        //private static EnvDTE.DTE dte = null;
+        ////private const string progId = "TcXaeShell.DTE.15.0";   //shell 
+        //private const string progId = "VisualStudio.DTE.12.0";   //vs2013
+        //private const string progId = "VisualStudio.DTE.14.0";   //vs2015
+        //private const string progId = "VisualStudio.DTE.15.0";   //vs2017
+        //private const string progId = "VisualStudio.DTE.16.0";   //vs2019
+
+        /// <summary>
+        /// 构造函数，初始化路径并注册消息过滤器。
+        /// </summary>
+        public TwinCatAutomator()
+        {
+            MessageFilter.Register();
+        }
+
+        /// <summary>
+        /// 清理资源，撤销消息过滤器。
+        /// </summary>
+        public void Shutdown()
+        {
+            MessageFilter.Revoke();
+            Console.WriteLine("Automation task completed, resources have been released.。");
+        }
+
+        /// <summary>
+        /// 核心功能1：初始化环境。如果项目已存在则打开，否则创建。
+        /// </summary>
+        /// <param name="customSolutionPath">可选参数，用于指定一个新的项目基础路径。</param>
+        public void InitializeEnvironment(string customSolutionPath = null, string plcTempPath = null)
+        {
+            try
+            {
+                Console.WriteLine("\n--- Start initializing the environment ---");
+
+                // 如果提供了自定义路径，则更新路径配置
+                if (!string.IsNullOrWhiteSpace(customSolutionPath))
+                {
+                    this.solutionPath = Path.GetDirectoryName(customSolutionPath);
+                    if (Directory.Exists(this.solutionPath))
+                    {
+                        this.solutionFullName = customSolutionPath;
+                        int index = customSolutionPath.LastIndexOf('\\');
+                        this.solutionName = customSolutionPath.Substring(index + 1);
+                        int index1 = this.solutionName.LastIndexOf(".");
+                        this.projectName = this.solutionName.Substring(0,index1);
+                        Console.WriteLine($"The project path has been set to: {this.solutionPath}");
+                    }
+                    else
+                    {
+                        throw new DirectoryNotFoundException($"Error: The provided path '{customSolutionPath}' does not exist.");
+                    }
+                }
+
+                // --- 步骤1：精确查找已打开目标解决方案的DTE实例 ---
+                FindDteInstanceBySolution();
+
+                // 如果已找到并连接，则任务完成
+                if (this.dte != null)
+                {
+                    Console.WriteLine("--- Environment initialization successful (Connected to existing instance a) ---");
+                    return;
+                }
+
+                // --- 步骤2：如果未找到，则启动一个全新的实例 ---
+                Console.WriteLine("No instance of the target solution was found, starting a new instance....");
+                Type dteType = Type.GetTypeFromProgID(progId);
+                this.dte = (EnvDTE.DTE)Activator.CreateInstance(dteType);
+                this.dte.MainWindow.Visible = true;
+                this.dte.UserControl = true;
+
+
+                // --- 步骤3：在新实例中打开或创建解决方案 ---
+                if (File.Exists(this.solutionFullName))
+                {
+                    Console.WriteLine($"Opening the solution in a new instance: {this.solutionFullName}");
+                    dte.Solution.Open(this.solutionFullName);
+                }
+                else
+                {
+                    Console.WriteLine("No solution found, creating in a new instance....");
+                    CreateNewSolutionAndProject(plcTempPath);
+                }
+
+                Console.WriteLine("--- Environment initialization successful (new instance created) ---");
+            }
+            catch (Exception ex)
+            {
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.WriteLine($"An error occurred during initialization.: {ex.Message}");
+                Console.ResetColor();
+                throw; // 重新抛出异常，以便调用方可以捕获
+            }
+        }
+
+
+
+        ///// <summary>
+        ///// 核心功能2：导入指定的SFC XML文件。
+        ///// </summary>
+        ///// <param name="sfcXmlPath">要导入的SFC XML文件的完整路径</param>
+        //public void ImportSfcFile(string customSolutionPath = null, string sfcXmlPath = null)
+        //{
+        // // 如果提供了自定义路径，则更新路径配置
+        // if (!string.IsNullOrWhiteSpace(customSolutionPath))
+        // {
+        //  if (Directory.Exists(customSolutionPath))
+        //  {
+        //   this.solutionPath = customSolutionPath;
+        //   this.solutionFullName = Path.Combine(this.solutionPath, solutionName);
+        //   Console.WriteLine($"The project path has been set to: {this.solutionPath}");
+        //  }
+        //  else
+        //  {
+        //   throw new DirectoryNotFoundException($"Error: The provided path '{customSolutionPath}' does not exist.");
+        //  }
+        // }
+
+        // try
+        // {
+        //  // 每次执行导入前，都确保已连接到正确的DTE实例
+        //  // 如果dte为null，会尝试查找；如果找不到，则抛出错误
+        //  if (this.dte == null)
+        //  {
+        //   FindDteInstanceBySolution();
+        //  }
+
+        //  if (this.dte == null)
+        //  {
+        //   throw new InvalidOperationException("Error: The target solution is not open in any TwinCAT instance. Please call the 'init' command first a.");
+        //  }
+        //  Console.WriteLine($"\n--- Start importing SFC file: {sfcXmlPath} ---");
+        //  if (!File.Exists(sfcXmlPath))
+        //  {
+        //   throw new FileNotFoundException($"Error: File does not exist {sfcXmlPath}");
+        //  }
+
+        //  ITcSysManager4 sysManager = GetSysManager();
+        //  string lookupPath = $"TIPC^{plcProjectName}^{plcProjectName} Project.POUs";
+        //  Console.WriteLine($"Searching for PLC project node at: {lookupPath}");
+        //  ITcSmTreeItem plcProjectNode = sysManager.LookupTreeItem(lookupPath);
+
+        //  if (plcProjectNode == null)
+        //  {
+        //   lookupPath = $"TIPC^{plcProjectName}^{plcProjectName} Projekt";
+        //   Console.WriteLine($"The first search failed, trying an alternate path.: {lookupPath}");
+        //   plcProjectNode = sysManager.LookupTreeItem(lookupPath);
+        //  }
+
+        //  if (plcProjectNode == null)
+        //  {
+        //   throw new Exception($"Use the path 'TIPC^{plcProjectName}^{plcProjectName} Project' Or the backup path for the PLC project node was not found. Please confirm the accurate name of the node in TwinCAT.");
+        //  }
+
+        //  ITcPlcIECProject importExport = (ITcPlcIECProject)plcProjectNode;
+        //  Console.WriteLine($"Currently use PlcOpenImport import '{Path.GetFileName(sfcXmlPath)}'...");
+        //  importExport.PlcOpenImport(sfcXmlPath, (int)PLCIMPORTOPTIONS.PLCIMPORTOPTIONS_REPLACE, null, false);
+        //  //importExport.PlcOpenImport(sfcXmlPath, (int)PLCIMPORTOPTIONS.PLCIMPORTOPTIONS_REPLACE, "POUs", true);
+
+        //  Console.WriteLine("Saving project...");
+        //  dte.ExecuteCommand("File.SaveAll");
+        //  Console.WriteLine("--- SFC file import successful ---");
+        // }
+        // catch (Exception ex)
+        // {
+        //  Console.ForegroundColor = ConsoleColor.Red;
+        //  Console.WriteLine($"An error occurred during the import process.: {ex.Message}");
+        //  Console.ResetColor();
+        //  throw; // 重新抛出异常
+        // }
+        //}
+
+
+
+        /// <summary>
+        /// 核心功能2：导入指定的SFC XML文件。
+        /// </summary>
+        /// <param name="sfcXmlPath">要导入的SFC XML文件的完整路径</param>
+        /// <param name="customSolutionPath">可选：项目解决方案路径，用于在未初始化时查找实例。</param>
+        /// <param name="targetSubFolder">可选：目标子文件夹路径（例如 "POUs\MyCode"）。如果为空，则导入到根目录。</param>
+        public void ImportSfcFile(string sfcXmlPath, string customSolutionPath = null, string targetSubFolder = null)
+        {
+            // 如果提供了自定义路径，则更新路径配置
+            if (!string.IsNullOrWhiteSpace(customSolutionPath))
+            {
+                this.solutionPath = Path.GetDirectoryName(customSolutionPath);
+                if (Directory.Exists(this.solutionPath))
+                {
+                    this.solutionFullName = customSolutionPath;
+                    this.solutionPath = Path.GetDirectoryName(customSolutionPath);
+                    int index = customSolutionPath.LastIndexOf('\\');
+                    this.solutionName = customSolutionPath.Substring(index + 1);
+                    int index1 = this.solutionName.LastIndexOf(".");
+                    this.projectName = this.solutionName.Substring(0,index1);
+                    Console.WriteLine($"The project path has been set to: {this.solutionPath}");
+                }
+                else
+                {
+                    throw new DirectoryNotFoundException($"Error: The provided path '{customSolutionPath}' does not exist.");
+                }
+            }
+
+            try
+            {
+                // 1. 先更新解决方案路径配置 (修复参数错位导致的路径错误)
+                //UpdateSolutionPath(customSolutionPath);
+
+                // 2. 确保已连接到正确的DTE实例
+                if (this.dte == null)
+                {
+                    FindDteInstanceBySolution();
+                }
+
+                if (this.dte == null)
+                {
+                    throw new InvalidOperationException("Error: The target solution is not open in any TwinCAT instance. Please ensure the project path is correct or call 'init' first.");
+                }
+
+                Console.WriteLine($"\n--- Start importing SFC file: {sfcXmlPath} ---");
+                if (!File.Exists(sfcXmlPath))
+                {
+                    throw new FileNotFoundException($"Error: File not exist {sfcXmlPath}");
+                }
+
+                ITcSysManager4 sysManager = GetSysManager();
+                // "TIPC"是PLC节点, plcProjectName是项目名, "GenerateSfc Project"是PLC项目下的根节点
+                string lookupPath = $"TIPC^{plcProjectName}^{plcProjectName} Project";
+                Console.WriteLine($"Searching for the PLC project node at: {lookupPath}");
+                ITcSmTreeItem plcProjectNode = sysManager.LookupTreeItem(lookupPath);
+
+                if (plcProjectNode == null)
+                {
+                    lookupPath = $"TIPC^{plcProjectName}^{plcProjectName} Projekt";
+                    Console.WriteLine($"First search failed, trying the alternative path: {lookupPath}");
+                    plcProjectNode = sysManager.LookupTreeItem(lookupPath);
+                }
+
+                if (plcProjectNode == null)
+                {
+                    throw new Exception($"Could not find PLC project node using path 'TIPC^{plcProjectName}^{plcProjectName} Project' or alternative path. Please confirm the node name in TwinCAT.");
+                }
+
+                // --- 优化：自动确保文件夹结构存在 ---
+                ITcPlcIECProject importExport = (ITcPlcIECProject)plcProjectNode;
+                string importTreePath = null;
+                //targetSubFolder = "POUs.sfc2";
+                if (!string.IsNullOrWhiteSpace(targetSubFolder))
+                {
+                    // 1. 规范化路径
+                    importTreePath = targetSubFolder.Replace('/', '\\').Replace('^', '\\');
+
+                    // 2. 自动补充 "POUs" 前缀（如果用户忘记写，且不是指向 DUTs/GVLs）
+                    if (!importTreePath.StartsWith("POUs", StringComparison.OrdinalIgnoreCase) &&
+                        !importTreePath.StartsWith("DUTs", StringComparison.OrdinalIgnoreCase) &&
+                        !importTreePath.StartsWith("GVLs", StringComparison.OrdinalIgnoreCase) &&
+                        !importTreePath.StartsWith("VISUs", StringComparison.OrdinalIgnoreCase))
+                    {
+                        //importTreePath = "POUs\\" + importTreePath;
+                        Console.WriteLine($"Auto-prefixed 'POUs' to path. New target: {importTreePath}");
+                    }
+
+                    // 3. 递归检查并创建文件夹
+                    Console.WriteLine($"Ensuring folder structure exists: {importTreePath}");
+                    //EnsureFoldersExist(plcProjectNode, importTreePath);
+                }
+                else
+                {
+                    Console.WriteLine($"No subfolder specified. Importing to project root...");
+                }
+
+                // 4. 执行导入
+                // 注意：现在文件夹结构肯定存在，PlcOpenImport 应该能成功
+                Console.WriteLine($"Executing PlcOpenImport to path: '{importTreePath ?? "ROOT"}'...");
+                //importTreePath = "POUs.POUs";
+                //sfcXmlPath = "C:\\temp\\Pous_Pous_sfc2.xml";
+                //importExport.PlcOpenImport(sfcXmlPath, (int)PLCIMPORTOPTIONS.PLCIMPORTOPTIONS_REPLACE, "POUs.POUs", true);
+                //importExport.PlcOpenImport(sfcXmlPath, (int)PLCIMPORTOPTIONS.PLCIMPORTOPTIONS_REPLACE, "POUs.sfc1", true);
+                //importExport.PlcOpenImport(sfcXmlPath, (int)PLCIMPORTOPTIONS.PLCIMPORTOPTIONS_REPLACE, "POUs", true);
+                //importExport.PlcOpenImport(sfcXmlPath, (int)PLCIMPORTOPTIONS.PLCIMPORTOPTIONS_REPLACE, importTreePath, true);
+                importExport.PlcOpenImport(sfcXmlPath, (int)PLCIMPORTOPTIONS.PLCIMPORTOPTIONS_REPLACE, importTreePath, true);
+                //sfcXmlPath = "C:\\DriveD\\MyExport2.xml";
+                //importExport.PlcOpenExport(sfcXmlPath, "POUs.test");
+
+                Console.WriteLine("Saving project...");
+                dte.ExecuteCommand("File.SaveAll");
+                Console.WriteLine("--- SFC file imported successfully ---");
+            }
+            catch (Exception ex)
+            {
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.WriteLine($"An error occurred during the import: {ex.Message}");
+                Console.ResetColor();
+                throw; // 重新抛出异常
+            }
+        }
+        /// <summary>
+        /// 递归检查并创建 PLC 文件夹结构。
+        /// </summary>
+        /// <param name="rootNode">PLC项目根节点</param>
+        /// <param name="folderPath">要检查/创建的相对路径 (例如 "POUs\Station\Module1")</param>
+        private void EnsureFoldersExist(ITcSmTreeItem rootNode, string folderPath)
+        {
+            string[] folders = folderPath.Split(new char[] { '\\' }, StringSplitOptions.RemoveEmptyEntries);
+            ITcSmTreeItem currentNode = rootNode;
+
+            foreach (string folderName in folders)
+            {
+                // 尝试查找子节点
+                ITcSmTreeItem nextNode = currentNode.LookupChild(folderName);
+
+                // 如果没找到，则创建它
+                if (nextNode == null)
+                {
+                    Console.WriteLine($"Folder '{folderName}' not found. Creating it...");
+                    // 73 是 TwinCAT PLC 文件夹的标准 SubType
+                    // 第三个参数传 null，第四个参数传 null (或者是文件夹名称作为 vInfo，视版本而定，通常 null 即可)
+                    nextNode = currentNode.CreateChild(folderName, 73, null, null);
+                }
+
+                if (nextNode == null)
+                {
+                    throw new Exception($"Failed to find or create folder '{folderName}' under '{currentNode.Name}'.");
+                }
+
+                // 移动到下一级
+                currentNode = nextNode;
+            }
+        }
+
+
+
+
+        /// <summary>
+        /// 遍历正在运行的对象表(ROT)，查找并设置已打开目标解决方案的DTE实例。
+        /// </summary>
+        private void FindDteInstanceBySolution()
+        {
+            IRunningObjectTable rot;
+            IEnumMoniker enumMoniker;
+            IBindCtx bindCtx;
+            IMoniker[] moniker = new IMoniker[1];
+
+            if (GetRunningObjectTable(0, out rot) != 0)
+            {
+                this.dte = null;
+                return;
+            }
+
+            rot.EnumRunning(out enumMoniker);
+            enumMoniker.Reset();
+            CreateBindCtx(0, out bindCtx);
+
+            while (enumMoniker.Next(1, moniker, IntPtr.Zero) == 0)
+            {
+                string displayName;
+                moniker[0].GetDisplayName(bindCtx, null, out displayName);
+
+                if (displayName.Contains(progId))
+                {
+                    object comObject;
+                    rot.GetObject(moniker[0], out comObject);
+                    EnvDTE.DTE dteInstance = comObject as EnvDTE.DTE;
+
+                    if (dteInstance != null)
+                    {
+                        try
+                        {
+                            if (dteInstance.Solution.FullName.Equals(this.solutionFullName, StringComparison.OrdinalIgnoreCase))
+                            {
+                                Console.WriteLine($"Successfully connected to the opened one. '{solutionFullName}' TwinCAT instance.");
+                                this.dte = dteInstance;
+                                this.dte.MainWindow.Visible = true;
+                                return;
+                            }
+                        }
+                        catch (COMException) { continue; } // 忽略无解决方案或无法访问的实例
+                    }
+                }
+            }
+            this.dte = null; // 如果循环结束仍未找到，确保dte为null
+        }
+
+
+        private void CreateNewSolutionAndProject(string plcTemplatePath = null)
+        {
+            const string projectTemplatePath = @"C:\TwinCAT\3.1\Components\Base\PrjTemplate\TwinCAT Project.tsproj";
+            //general
+            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            string projectDir = Directory.GetParent(baseDir).Parent.Parent.FullName;
+
+            if (!Directory.Exists(this.solutionPath)) Directory.CreateDirectory(this.solutionPath);
+            dte.Solution.Create(this.solutionPath, Path.GetFileNameWithoutExtension(solutionName));
+            dte.Solution.SaveAs(this.solutionFullName);
+
+            var project = dte.Solution.AddFromTemplate(projectTemplatePath, Path.Combine(this.solutionPath, projectName), projectName, false);
+            System.Threading.Thread.Sleep(1000);
+
+            var plcConfig = FindPlcConfigNode();
+            var plcProjectItem = plcConfig.CreateChild(plcProjectName, 0, null, plcTemplatePath);
+
+            dte.ExecuteCommand("File.SaveAll");
+        }
+
+        private ITcSysManager4 GetSysManager()
+        {
+            Project tcProject = FindTwinCATProject();
+            return (ITcSysManager4)tcProject.Object;
+        }
+
+        private ITcSmTreeItem FindPlcConfigNode()
+        {
+            Project tcProject = FindTwinCATProject();
+            var plcNodeItem = tcProject.ProjectItems.Item("PLC");
+            if (plcNodeItem == null)
+            {
+                throw new Exception("The 'PLC' node was not found in the TwinCAT project!");
+            }
+            return (ITcSmTreeItem)plcNodeItem.Object;
+        }
+
+        private Project FindTwinCATProject()
+        {
+            foreach (Project proj in dte.Solution.Projects)
+            {
+                if (proj.Name == projectName)
+                {
+                    return proj;
+                }
+            }
+            throw new Exception($"TwinCAT project not found in the solution. '{projectName}'");
+        }
+    }
+    class Program
+    {
+        static int Main(string[] args)
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+            var automator = new TwinCatAutomator();
+
+            try
+            {
+                if (args.Length == 0)
+                {
+                    Console.WriteLine("Error: Command line arguments are required.");
+                    Console.WriteLine("Usage:");
+                    Console.WriteLine("  YourApp.exe init [\"Optional project path\"]");
+                    Console.WriteLine("  YourApp.exe import \"<SFC_XML_The complete path of the file>\"");
+                    return 1; // 返回错误代码
+                }
+
+                string command = args[0].ToLower();
+                switch (command)
+                {
+                    case "init":
+                        string customPath = args.Length > 1 ? args[1] : null;
+                        string plcTempPath = args.Length > 1 ? args[2] : null;
+                        automator.InitializeEnvironment(customPath, plcTempPath);
+                        break;
+
+                    case "import":
+                        customPath = args.Length > 1 ? args[1] : null;
+                        string sfcPath = args.Length > 1 ? args[2] : null;
+                        automator.ImportSfcFile(customPath, sfcPath);
+                        break;
+
+                    default:
+                        Console.WriteLine($"Error: Unknown command '{command}'");
+                        return 1;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.WriteLine($"\nA serious error occurred during program execution.: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
+                Console.ResetColor();
+                return 1; // 返回错误代码
+            }
+            finally
+            {
+                automator.Shutdown();
+            }
+
+            return 0; // 成功完成
+        }
+    }
+
+
+    // --- 消息过滤器保持不变 ---
+    public class MessageFilter : IOleMessageFilter
+    {
+        [DllImport("Ole32.dll")]
+        private static extern int CoRegisterMessageFilter(IOleMessageFilter newFilter, out IOleMessageFilter oldFilter);
+        public static void Register() => CoRegisterMessageFilter(new MessageFilter(), out _);
+        public static void Revoke() => CoRegisterMessageFilter(null, out _);
+        int IOleMessageFilter.HandleInComingCall(int dwCallType, IntPtr hTaskCaller, int dwTickCount, IntPtr lpInterfaceInfo) => 0;
+        int IOleMessageFilter.RetryRejectedCall(IntPtr hTaskCallee, int dwTickCount, int dwRejectType)
+        {
+            if (dwRejectType == 2) { System.Threading.Thread.Sleep(100); return 99; }
+            return -1;
+        }
+        int IOleMessageFilter.MessagePending(IntPtr hTaskCallee, int dwTickCount, int dwPendingType) => 2;
+    }
+
+    [ComImport(), Guid("00000016-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IOleMessageFilter
+    {
+        [PreserveSig] int HandleInComingCall(int dwCallType, IntPtr hTaskCaller, int dwTickCount, IntPtr lpInterfaceInfo);
+        [PreserveSig] int RetryRejectedCall(IntPtr hTaskCallee, int dwTickCount, int dwRejectType);
+        [PreserveSig] int MessagePending(IntPtr hTaskCallee, int dwTickCount, int dwPendingType);
+    }
+}
+

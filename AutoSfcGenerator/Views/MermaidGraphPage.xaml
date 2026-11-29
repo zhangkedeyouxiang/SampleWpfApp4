@@ -1,0 +1,65 @@
+﻿<Page x:Class="AutoSfcGenerator.Views.MermaidGraphPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+      xmlns:local="clr-namespace:AutoSfcGenerator.Views"
+      xmlns:properties="clr-namespace:AutoSfcGenerator.Properties"
+      xmlns:behaviors="clr-namespace:AutoSfcGenerator.Behaviors"
+      xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+      mc:Ignorable="d" 
+      d:DesignHeight="450" d:DesignWidth="800"
+      Title="MermaidGraphPage">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <!-- Row 1：Button bar-->
+            <RowDefinition Height="*"/>
+            <!-- Row 2：editor and pre-view -->
+        </Grid.RowDefinitions>
+
+        <!-- Row 0：Button bar -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+            <Button Content="{x:Static properties:Resources.MermaidGraphGenerateButton}"
+                    Command="{Binding GenerateCommand}"
+                    Height="32"
+                    Width="120"/>
+            <Button Content="{x:Static properties:Resources.MermaidGraphGenerateButtonId}"
+                    Command="{Binding GenerateCommandId}"
+                    Height="32"
+                    Width="120"/>
+        </StackPanel>
+
+        <!-- Row 1：editor and pre-view -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <!-- Column 0：TextBox -->
+                <ColumnDefinition Width="2"/>
+                <!-- Column 1：GridSplitter -->
+                <ColumnDefinition Width="2*"/>
+                <!-- Column 2：WebView2 -->
+            </Grid.ColumnDefinitions>
+
+            <TextBox Grid.Column="0"
+                     Text="{Binding MermaidCode, UpdateSourceTrigger=PropertyChanged}"
+                     AcceptsReturn="True"
+                     FontFamily="Consolas"
+                     VerticalScrollBarVisibility="Auto"
+                     Margin="0,0,5,0"
+                     VerticalAlignment="Stretch"
+                     HorizontalAlignment="Stretch"/>
+
+            <GridSplitter Grid.Column="1"
+                          Width="5"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Stretch"
+                          ResizeBehavior="PreviousAndNext"
+                          Background="LightGray"/>
+
+            <wv2:WebView2 Grid.Column="2"
+                           behaviors:WebViewBehavior.HtmlContent="{Binding MermaidHtmlSource}" 
+                          Margin="5,0,0,0"/>
+        </Grid>
+    </Grid>
+</Page>

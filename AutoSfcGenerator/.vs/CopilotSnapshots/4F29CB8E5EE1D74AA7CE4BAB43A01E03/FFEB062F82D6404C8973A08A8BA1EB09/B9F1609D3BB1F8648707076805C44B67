@@ -1,0 +1,264 @@
+﻿using SampWpfApp3.Contracts.Services;
+using SampWpfApp3.Models;
+
+namespace SampWpfApp3.Services
+{
+    public class MasterDataService : IMasterDataService
+    {
+        // 我们可以加一个缓存，避免每次都重新计算
+        private List<string> _cachedDeviceTypes;
+
+        public List<PeripheralNode> GetAllPeripherals()
+        {
+            // 这里放入你原本 MasterDataProvider 中的数据
+            return new List<PeripheralNode>
+            {
+                new PeripheralNode
+                {
+                    Name = "Vision",
+                    Vendors = new List<VendorNode>
+                    {
+                        new VendorNode
+                        {
+                            Name = "Cognex",
+                            Types = new List<TypeNode> { new TypeNode { Name = "Insight2000" }, new TypeNode { Name = "Insight5000/7000/8400/Micro1000" } }
+                        },
+                        new VendorNode
+                        {
+                            Name = "General",
+                            Types = new List<TypeNode> { new TypeNode { Name = "Oms/Neurocheck5/Neurocheck6" } }
+                        },
+                        new VendorNode
+                        {
+                            Name = "TCP/IP",
+                            Types = new List<TypeNode> { new TypeNode { Name = "Hikvision/VisonIpc" } }
+                        },
+                        new VendorNode
+                        {
+                            Name = "Keyence",
+                            Types = new List<TypeNode> { new TypeNode { Name = "Vs_L500CX" }, new TypeNode { Name = "Lj_X8000" }, new TypeNode { Name = "XG_X_2xxx" }, new TypeNode { Name = "TM-X5000" } }
+                        }
+                    }
+                },
+                new PeripheralNode
+                {
+                    Name = "Monitor",
+                    Vendors = new List<VendorNode>
+                    {
+                        new VendorNode
+                        {
+                            Name = "Burster",
+                            Types = new List<TypeNode> { new TypeNode { Name = "DigiForce9307" }, new TypeNode { Name = "DigiForce9311" } }
+                        },
+                        new VendorNode
+                        {
+                            Name = "Kistler",
+                            Types = new List<TypeNode> { new TypeNode { Name = "BL5867B/TL5877B0/TL5877" } }
+                        }
+                    }
+                },
+                new PeripheralNode
+                {
+                    Name = "Press",
+                    Vendors = new List<VendorNode>
+                    {
+                        new VendorNode
+                        {
+                            Name = "Kistler",
+                            Types = new List<TypeNode> { new TypeNode { Name = "MaXYmos_5847" } }
+                        },
+                        new VendorNode
+                        {
+                            Name = "Promess",
+                            Types = new List<TypeNode> { new TypeNode { Name = "Sp_V5/Ufm5" }, new TypeNode { Name = "Rx" } }
+                        }
+                    }
+                },
+                new PeripheralNode
+                {
+                    Name = "LaserMarking",
+                    Vendors = new List<VendorNode>
+                    {
+                        new VendorNode
+                        {
+                            Name = "Foba",
+                            Types = new List<TypeNode> { new TypeNode { Name = "MarkUs" }}
+                        },
+                        new VendorNode
+                        {
+                            Name = "Keyence",
+                            Types = new List<TypeNode> { new TypeNode { Name = "MDx" } }
+                        },
+                        new VendorNode
+                        {
+                            Name = "Panasonic",
+                            Types = new List<TypeNode> { new TypeNode { Name = "LP-V/LP-Z" } }
+                        },
+                        new VendorNode
+                        {
+                            Name = "Trumpf",
+                            Types = new List<TypeNode> { new TypeNode { Name = "TruTops_Mark_3D" } }
+                        }
+                    }
+                },
+                new PeripheralNode
+                {
+                    Name = "Welding",
+                    Vendors = new List<VendorNode>
+                    {
+                        new VendorNode
+                        {
+                            Name = "Trumpf",
+                            Types = new List<TypeNode> { new TypeNode { Name = "CPX_controller" } }
+                        },
+                        new VendorNode
+                        {
+                            Name = "Miyachi",
+                            Types = new List<TypeNode> { new TypeNode { Name = "Mawa300b" } }
+                        },
+                        new VendorNode
+                        {
+                            Name = "IPG",
+                            Types = new List<TypeNode> { new TypeNode { Name = "YLS_Laser" } }
+                        }
+                    }
+                },
+                new PeripheralNode
+                {
+                    Name = "MeasureSensor",
+                    Vendors = new List<VendorNode>
+                    {
+                        new VendorNode
+                        {
+                            Name = "Keyence",
+                            Types = new List<TypeNode> { new TypeNode { Name = "CL-EC100" }, new TypeNode { Name = "DL-EC1A(GT2/GT/IL/IG/IB/SK1000)" }, new TypeNode { Name = "DL-EC1A(IV2/IV3)" }, new TypeNode { Name = "DL-EC1A(IX)" }, new TypeNode { Name = "IV4-CU1/GCU1" } }
+                        }
+                    }
+                },
+                new PeripheralNode
+                {
+                    Name = "Robot",
+                    Vendors = new List<VendorNode>
+                    {
+                        new VendorNode
+                        {
+                            Name = "KUKA",
+                            Types = new List<TypeNode> { new TypeNode { Name = "KRC4" } }
+                        },
+                        new VendorNode
+                        {
+                            Name = "Staeubli",
+                            Types = new List<TypeNode> { new TypeNode { Name = "Cs8c/Cs9" } }
+                        },
+                        new VendorNode
+                        {
+                            Name = "Abb",
+                            Types = new List<TypeNode> { new TypeNode { Name = "IRC5" } }
+                        },
+                        new VendorNode
+                        {
+                            Name = "FANUC",
+                            Types = new List<TypeNode> { new TypeNode { Name = "R30iB" } }
+                        },
+                        new VendorNode
+                        {
+                            Name = "Epson",
+                            Types = new List<TypeNode> { new TypeNode { Name = "RC700" } }
+                        },
+                        new VendorNode
+                        {
+                            Name = "UR",
+                            Types = new List<TypeNode> { new TypeNode { Name = "E-Series" } }
+                        }
+                    }
+                },
+                new PeripheralNode
+                {
+                    Name = "Screwer",
+                    Vendors = new List<VendorNode>
+                    {
+                        new VendorNode
+                        {
+                            Name = "Rexroth",
+                            Types = new List<TypeNode> { new TypeNode { Name = "CS351" }, new TypeNode { Name = "Ke350" } }
+                        },
+                        new VendorNode
+                        {
+                            Name = "Weber",
+                            Types = new List<TypeNode> { new TypeNode { Name = "C50S" } }
+                        }
+                    }
+                },
+                new PeripheralNode
+                {
+                    Name = "Printer",
+                    Vendors = new List<VendorNode>
+                    {
+                        new VendorNode
+                        {
+                            Name = "Zebra",
+                            Types = new List<TypeNode> { new TypeNode { Name = "Zebra" } }
+                        }
+                    }
+                },
+                new PeripheralNode
+                {
+                    Name = "InputDevice",
+                    Vendors = new List<VendorNode>
+                    {
+                        new VendorNode
+                        {
+                            Name = "Captron",
+                            Types = new List<TypeNode> { new TypeNode { Name = "CaptronSwitch" } }
+                        }
+                    }
+                },
+                new PeripheralNode
+                {
+                    Name = "BasMove",
+                    Vendors = new List<VendorNode>
+                    {
+                        new VendorNode
+                        {
+                            Name = "General",
+                            Types = new List<TypeNode> { new TypeNode { Name = "BasMove3Pos" } }
+                        }
+                    }
+                },
+                new PeripheralNode
+                {
+                    Name = "Scanner",
+                    Vendors = new List<VendorNode>
+                    {
+                        new VendorNode
+                        {
+                            Name = "Keyence",
+                            Types = new List<TypeNode> { new TypeNode { Name = "Sr1000/Sr2000/Sr750" } }
+                        }
+                    }
+                }
+            };
+        }
+
+        // 实现新方法：替代原来的 DeviceTypes.All
+        public List<string> GetAllDeviceTypes()
+        {
+            // 如果已有缓存，直接返回（因为 master data 通常是不变的）
+            if (_cachedDeviceTypes != null) return _cachedDeviceTypes;
+
+            var masterData = GetAllPeripherals();
+
+            // 这里完全复用你原来的 LINQ 逻辑
+            _cachedDeviceTypes = masterData
+                .SelectMany(peripheral => peripheral.Vendors)
+                .SelectMany(vendor => vendor.Types)
+                .Select(type => type.Name)
+                .Distinct()
+                // .OrderBy(name => name) // 如果需要排序把这行取消注释
+                .ToList();
+
+            return _cachedDeviceTypes;
+        }
+    
+    }
+}

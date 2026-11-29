@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE language SYSTEM "language.dtd">
+<language name="ST"
+          section="Sources"
+          version="1"
+          kateversion="5.0"
+          extensions="*.TcPOU;*.TcGVL;*.TcDUT;TcIO"
+          mimetype="text"
+          priority="1"
+	        indenter="pascal"
+          author="WERNER Marvin (werner.marvin@gmx.de)"
+          >
+  <highlighting>
+    <list name="addresses">
+      <item>%IX</item>
+      <item>%IB</item>
+      <item>%IW</item>
+      <item>%ID</item>
+      <item>%QX</item>
+      <item>%QB</item>
+      <item>%QW</item>
+      <item>%QD</item>
+      <item>%I*</item>
+      <item>%Q*</item>
+      <item>%X</item>
+      <item>%B</item>
+      <item>%W</item>
+      <item>%D</item>
+    </list>
+    <list name="types">
+      <item>ANY</item>
+      <item>ANY_NUM</item>
+      <item>ANY_BIT</item>
+      <item>ANY_STRING</item>
+      <item>ANY_INT</item>
+      <item>AT</item>
+      <item>BIT</item>
+      <item>BOOL</item>
+      <item>BYTE</item>
+      <item>DATE</item>
+      <item>DATE_AND_TIME</item>
+      <item>DINT</item>
+      <item>DT</item>
+      <item>DWORD</item>
+      <item>INT</item>
+      <item>LINT</item>
+      <item>LREAL</item>
+      <item>LTIME</item>
+      <item>LWORD</item>
+      <item>ARRAY</item>
+      <item>POINTER</item>
+      <item>REAL</item>
+      <item>REFERENCE</item>
+      <item>SINT</item>
+      <item>STRING</item>
+      <item>TIME</item>
+      <item>TIME_OF_DAY</item>
+      <item>TOD</item>
+      <item>UDINT</item>
+      <item>UINT</item>
+      <item>ULINT</item>
+      <item>USINT</item>
+      <item>WORD</item>
+      <item>WSTRING</item>
+    </list>
+    <list name="blocks">
+      <item>VAR</item>
+      <item>VAR_INPUT</item>
+      <item>VAR_OUTPUT</item>
+      <item>VAR_IN_OUT</item>
+      <item>VAR_GLOBAL</item>
+      <item>VAR_CONFIG</item>
+      <item>VAR_TEMP</item>
+      <item>VAR_STAT</item>
+      <item>VAR_EXTERNAL</item>
+      <item>VAR_INST</item>
+      <item>END_VAR</item>
+      <item>PROGRAM</item>
+      <item>END_PROGRAM</item>
+      <item>FUNCTION</item>
+      <item>END_FUNCTION</item>
+      <item>FUNCTION_BLOCK</item>
+      <item>END_FUNCTION_BLOCK</item>
+      <item>INTERFACE</item>
+      <item>ACTION</item>
+      <item>END_ACTION</item>
+      <item>STRUCT</item>
+      <item>END_STRUCT</item>
+      <item>TYPE</item>
+      <item>ENUM</item>
+      <item>END_TYPE</item>
+      <item>CONSTANT</item>
+      <item>PERSISTENT</item>
+      <item>RETAIN</item>
+      <item>EXTENDS</item>
+      <item>IMPLEMENTS</item>
+      <item>UNION</item>
+      <item>METHOD</item>
+      <item>PROPERTY</item>
+      <item>PRIVATE</item>
+      <item>PUBLIC</item>
+      <item>PROTECTED</item>
+      <item>INTERNAL</item>
+      <item>FINAL</item>
+      <item>ABSTRACT</item>
+      <item>THIS</item>
+      <item>SUPER</item>
+    </list>
+    <list name="control">
+      <item>IF</item>
+      <item>ELSIF</item>
+      <item>FOR</item>
+      <item>TO</item>
+      <item>BY</item>
+      <item>FROM</item>
+      <item>END_FOR</item>
+      <item>CASE</item>
+      <item>RETURN</item>
+      <item>GOTO</item>
+      <item>JMP</item>
+      <item>JMPC</item>
+      <item>JMPCN</item>
+      <item>WHILE</item>
+      <item>EXIT</item>
+      <item>CONTINUE</item>
+      <item>END_WHILE</item>
+      <item>THEN</item>
+      <item>DO</item>
+      <item>OF</item>
+      <item>ELSE</item>
+      <item>END_IF</item>
+      <item>END_CASE</item>
+      <item>REPEAT</item>
+      <item>UNTIL</item>
+      <item>END_REPEAT</item>
+    </list>
+    <list name="built-ins">
+      <item>ADD</item>
+      <item>MUL</item>
+      <item>SUB</item>
+      <item>DIV</item>
+      <item>MOD</item>
+      <item>ABS</item>
+      <item>MOVE</item>
+      <item>SIZEOF</item>
+      <item>INDEXOF</item>
+      <item>AND</item>
+      <item>ANDN</item>
+      <item>AND_ELSE</item>
+      <item>OR</item>
+      <item>ORN</item>
+      <item>OR_ELSE</item>
+      <item>XOR</item>
+      <item>XORN</item>
+      <item>NOT</item>
+      <item>SHL</item>
+      <item>SHR</item>
+      <item>ROL</item>
+      <item>ROR</item>
+      <item>SEL</item>
+      <item>MAX</item>
+      <item>MIN</item>
+      <item>LIMIT</item>
+      <item>MUX</item>
+      <item>GT</item>
+      <item>LT</item>
+      <item>LE</item>
+      <item>GE</item>
+      <item>EQ</item>
+      <item>NE</item>
+      <item>ADR</item>
+      <item>BITADR</item>
+      <item>LD</item>
+      <item>LDN</item>
+      <item>CAL</item>
+      <item>CALC</item>
+      <item>CALCN</item>
+      <item>SQRT</item>
+      <item>LN</item>
+      <item>LOG</item>
+      <item>EXP</item>
+      <item>SIN</item>
+      <item>COS</item>
+      <item>TAN</item>
+      <item>ASIN</item>
+      <item>ACOS</item>
+      <item>ATAN</item>
+      <item>EXPT</item>
+      <item>TRUNC</item>
+      <item>__DELETE</item>
+      <item>__ISVALIDREF</item>
+      <item>__NEW</item>
+      <item>__QUERYINTERFACE</item>
+      <item>__QUERYPOINTER</item>
+    </list>
+    <list name="literals">
+      <item>TRUE</item>
+      <item>FALSE</item>
+      <item>__SYSTEM</item>
+    </list>
+    <contexts>
+      <context attribute="Normal Text" lineEndContext="#stay" name="Normal">
+        <keyword attribute="Keyword" context="#stay" String="types"/>
+        <keyword attribute="Keyword" context="#stay" String="blocks"/>
+        <keyword attribute="Keyword" context="#stay" String="control"/>
+        <keyword attribute="Keyword" context="#stay" String="built-ins"/>
+        <keyword attribute="Keyword" context="#stay" String="literals"/>
+        <StringDetect attribute="Keyword" context="#stay" String="REF="/>
+        <RegExpr attribute="Keyword" context="#stay" String="(?:ANY|BOOL|BYTE|D?L?WORD|L?TIME|DATE|DT|TOD|W?CHAR|W?STRING|U?S?D?L?INT|L?REAL)_TO_(?:BOOL|BYTE|D?L?WORD|L?TIME|DATE|DT|TOD|W?CHAR|W?STRING|U?S?D?L?INT|L?REAL)" />
+        <RegExpr attribute="Keyword" context="#stay" String="TO_(?:BOOL|BYTE|D?L?WORD|L?TIME|DATE|DT|TOD|W?CHAR|W?STRING|U?S?D?L?INT|L?REAL)" />
+        <keyword attribute="IO Variable" context="#stay" String="addresses"/>
+        
+        <Float attribute="Literal" context="#stay"/>
+        <Int attribute="Literal" context="#stay"/>
+
+        <RegExpr attribute="Literal" context="#stay" String="T#[0-9]+(\.[0-9]+)?(MS|S|M|H|D)" />
+        <RegExpr attribute="Literal" context="#stay" String="LTIME#[0-9]+(\.[0-9]+)?(NS|US|MS|S|M|H|D)" />
+        <Detect2Chars attribute="Literal" context="Bin" char="2" char1="#" />
+        <Detect2Chars attribute="Literal" context="Oct" char="8" char1="#" />
+        <StringDetect attribute="Literal" context="Hex" String="16#" />
+        
+        <DetectChar attribute="Literal" context="String" char="&apos;" />
+        <DetectChar attribute="Literal" context="WString" char="&quot;" />
+        
+        <StringDetect attribute="Documentation" context="Comment3" String="///" />
+        <Detect2Chars attribute="Comment" context="Comment" char="/" char1="/" />
+        <Detect2Chars attribute="Comment" context="Comment2" char="(" char1="*" />
+        
+        <AnyChar attribute="Operator" context="#stay" String="[]^()+-*/.:;&lt;&gt;" />
+        
+        <DetectChar attribute="Pragma" context="Pragma" char="{" />
+        
+        <DetectIdentifier attribute="Normal Text" context="#stay" />
+      </context>
+      <context attribute="Literal" lineEndContext="#pop" name="Hex">
+	      <RegExpr String="[^a-fA-F0-9_]" context="#pop"/>
+      </context>
+      <context attribute="Literal" lineEndContext="#pop" name="Oct">
+	      <RegExpr String="[^0-7_]" context="#pop"/>
+      </context>
+      <context attribute="Literal" lineEndContext="#pop" name="Bin">
+	      <RegExpr String="[^0-1_]" context="#pop"/>
+      </context>
+      <context attribute="Literal" lineEndContext="#stay" name="String">
+        <DetectChar attribute="Literal" context="#pop" char="&apos;"/>
+      </context>
+      <context attribute="Literal" lineEndContext="#stay" name="WString">
+        <DetectChar attribute="Literal" context="#pop" char="&quot;"/>
+      </context>
+      
+      <context attribute="Comment" lineEndContext="#pop" name="Comment">
+        <DetectSpaces />
+      </context>
+      <context attribute="Comment" lineEndContext="#stay" name="Comment2">
+        <Detect2Chars attribute="Comment" context="#pop" char="*" char1=")" />
+      </context>
+      <context attribute="Documentation" lineEndContext="#pop" name="Comment3">
+        <DetectSpaces />
+      </context>
+      
+      <context attribute="Pragma" lineEndContext="#stay" name="Pragma">
+        <DetectChar attribute="Pragma" context="#pop" char="}"/>
+      </context>
+    </contexts>
+    <itemDatas>
+      <itemData name="Normal Text"   defStyleNum="dsNormal" />
+      <itemData name="Literal"       defStyleNum="dsDataType" />
+      <itemData name="IO Variable"   defStyleNum="dsVariable" />
+      <itemData name="Keyword"       defStyleNum="dsKeyword" />
+      <itemData name="Operator"      defStyleNum="dsOperator" />
+      <itemData name="Comment"       defStyleNum="dsComment" />
+      <itemData name="Documentation" defStyleNum="dsDocumentation" />
+      <itemData name="Pragma"        defStyleNum="dsAnnotation" />
+    </itemDatas>
+  </highlighting>
+  <general>
+    <keywords casesensitive="false" />
+    <comments>
+      <comment name="singleLine" start="//" position="afterwhitespace" />
+      <comment name="multiLine" start="(*" end="*)" region="Region2" />
+    </comments>
+  </general>
+</language>
+<!-- kate: replace-tabs on; tab-width 2; indent-width 2; -->

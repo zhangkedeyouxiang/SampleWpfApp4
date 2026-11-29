@@ -1,0 +1,224 @@
+﻿using SampWpfApp3.Contracts.Services;
+using SampWpfApp3.Helpers;
+using SampWpfApp3.Models;
+using System.IO;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+
+namespace SampWpfApp3.Services.Helpers
+{
+    // 这是一个内部助手，不需要接口，也不在DI中注册。
+    // 它只被 AnalysisService "new" 出来使用。
+    internal class XmlAnalyzer
+    {
+        // 我们可以把结果通过 AnalysisResult 的引用来传递和修改
+        //private List<RelationsSummaryRow> _tempResult = new List<RelationsSummaryRow>(); 
+        private readonly AnalysisXmlResult  _result;
+        private readonly string _ciPlannerXmlFile;
+        private readonly float _mermaidFilter;
+        private readonly List<RelationsSummaryRow> _relationsList;
+
+        public XmlAnalyzer(string ciPlannerXmlFile,float mermaidFilter, List<RelationsSummaryRow> relationsList, AnalysisXmlResult result)
+        {
+            _relationsList = relationsList;
+            _ciPlannerXmlFile = ciPlannerXmlFile;
+            _mermaidFilter = mermaidFilter;
+            _result = result;
+        }
+
+        public void Execute()
+        {
+            List<string> _names = new List<string>();
+            // ------------------------------------------
+            //
+            // 你所有的 `analysisXml()` 复杂逻辑都放在这里
+            //
+            // ------------------------------------------
+
+            _result.DetailLogs.Add("--- XmlAnalyzer Started ---");
+
+            if (!File.Exists(_ciPlannerXmlFile))
+            {
+                _result.IsSuccess = false;
+                _result.SummaryMessage = "Analysis Failed: CiPlanner file not found.";
+                _result.DetailLogs.Add($"ERROR: File not found at {_ciPlannerXmlFile}");
+                return; // 提前退出
+            }
+
+            ///First: analysis xml file,get names
+            ///1.解析xml 文件,得到 names
+            try
+            {
+			    // 使用 XDocument 加载 XML 文件
+			    XDocument doc = XDocument.Load(_ciPlannerXmlFile);
+                
+			    // 使用 Descendants("Unit") 递归查找所有层级的 <Unit> 元素
+			    // 然后使用 LINQ 的 Select 提取 'name' 属性的值
+			    _names = doc.Descendants("Unit")
+			    						.Select(unitElement => (string)unitElement.Attribute("name"))
+			    						.Where(name => !string.IsNullOrEmpty(name)) // 过滤掉没有name属性或name为空的元素
+			    						.ToList();
+            }
+            catch (System.Exception ex)
+            {
+                _result.IsSuccess = false;
+                _result.SummaryMessage = $"Ini Analysis Exception: {ex.Message}";
+                _result.DetailLogs.Add($"EXCEPTION: {ex.ToString()}");
+            }
+
+
+
+			 // 2. 创建一个从“数字键”到“完整UnitName”的映射字典，以提高查找效率。
+			 //    键的格式为 "数字1_数字2", 例如 "102_401"
+			 var unitNameMap = new Dictionary<string, string>();
+            
+			 foreach (var name in _names)
+			 {
+			 	string key = GetNumericKey(name);
+			 	// 确保key有效，并且用最新的name覆盖旧的（如果有重复的key）
+			 	if (!string.IsNullOrEmpty(key))
+			 	{
+			 		unitNameMap[key] = name;
+			 	}
+			 }
+            
+			 // 3. 遍历需要更新的 relationsDataList
+			 foreach (var row in _relationsList)
+			 {
+			 	// 从 BMK 属性中获取其“数字键”
+			 	//string bmkKey = GetNumericKey(row.BMK);
+            
+             int startIdx = row.BMK.IndexOf('+') + 1;
+             int endIdx = row.BMK.IndexOf('-');
+             if (startIdx < 0 || endIdx < 0 || startIdx >= endIdx )
+             {
+                 // 如果没有找到有效的索引，跳过当前行
+                 continue;
+             }
+             string minusVariable = row.BMK.Remove(startIdx, endIdx - startIdx);
+             string bmkKey = GetNumericKey(minusVariable);
+            
+             // 4. 如果在 unitNameMap 中找到了匹配的键
+             if (!string.IsNullOrEmpty(bmkKey) && unitNameMap.TryGetValue(bmkKey, out string newBmkValue))
+             {
+              // 则将当前行的 BMK 更新为完整的 unitName
+              row.BMK = newBmkValue;
+             }
+             else
+             {
+              // chenge BMK to Unique Id:for mermaid view
+              row.BMK = row.UniqueId;
+             }
+            }
+
+			// 4.1 update relationsDataList
+            // 4.1 check relName have connectin
+            foreach (var checkRelation in _relationsList.OrderBy(r => r.StartTime))
+            {
+             string relationName = checkRelation.RelationName;
+             var matchingRelation = _relationsList.FirstOrDefault(d =>
+                 d.ObjectNameActionIoName?.Equals(relationName, StringComparison.OrdinalIgnoreCase) ?? false);
+            
+             if ((matchingRelation == null) && (checkRelation.Number > 1)) // 如果没有找到匹配的关系，并且不是第一行
+             {
+              _result.DetailLogs.Add("following object can't find relations：");
+              _result.DetailLogs.Add(relationName);
+             }
+            }
+
+            /// check GlobalDataStore.minusRelationsDataRow not null
+            if (_relationsList == null || _relationsList.Count == 0)
+            {
+             _result.DetailLogs.Add("can't find valid relations,pls check input parameters. ");
+             return;
+            }
+
+            //4.2删除没有匹配关系的行1:外部箭头
+            //4.2 获取 StartTime 最小和最大的行对象
+            double minStartTime = _relationsList.Min(r => r.StartTime);
+            double maxStartTime = _relationsList.Max(r => r.StartTime);
+            // 找出对应的行（注意：可能多个行具有相同 StartTime，可适当扩展逻辑）
+            var minTimeRow = _relationsList.First(r => r.StartTime == minStartTime);
+            var maxTimeRow = _relationsList.First(r => r.StartTime == maxStartTime);
+            _relationsList.RemoveAll(checkRelation =>
+            {
+             // 排除 StartTime 最小/最大那两行(保留)
+             if (checkRelation == minTimeRow || checkRelation == maxTimeRow)
+              return false;
+             string relationName = checkRelation.RelationName;
+            
+             // 匹配是否存在对应 ObjectNameActionIoName（忽略大小写）
+             bool hasMatch = _relationsList.Any(d =>
+              d.ObjectNameActionIoName?.Equals(relationName, StringComparison.OrdinalIgnoreCase) ?? false);
+             if (!hasMatch)
+             {
+              _result.DetailLogs.Add("following object can't find relation conditions：");
+              _result.DetailLogs.Add(relationName);
+              _result.DetailLogs.Add("already deleted");
+              return true; // 删除
+             }
+             return false; // 保留
+            });
+
+            //4.3 删除没有匹配关系的行1:没有流出的箭头
+            double maxStartTime1 = _relationsList.Max(r => r.StartTime);
+            _relationsList.RemoveAll(rowA =>
+            {
+             // 条件1：StartTime 是最大值，直接保留
+             if (Math.Abs(rowA.StartTime - maxStartTime1) < 1e-6)
+              return false; // 不删除
+             // 条件2：查找匹配的行
+             bool hasMatch = _relationsList.Any(rowB =>
+              rowA.ObjectNameActionIoName?.Equals(rowB.RelationName, StringComparison.OrdinalIgnoreCase) == true &&
+              //Math.Abs(rowA.EndTime - rowB.StartTime) < 1e-6
+              (rowB.StartTime >= rowA.EndTime)
+             );
+             return !hasMatch; // 如果没有匹配项就删除
+             });
+
+            //5 生成 mermaid graph 图形
+            var mermaidGenerate = new MermaidGenerate();
+            string _tempMermaidGraph = mermaidGenerate.GenerateMermaidFlowchart(_relationsList, _mermaidFilter);
+
+            // 最终将结果赋值回 AnalysisResult
+            _result.TableMermaidGraph = _tempMermaidGraph;
+            _result.XmlResult = _relationsList;
+            // 解析完成
+            _result.IsSuccess = true; 
+
+            // ... 模拟 Xml 分析逻辑 ...
+            _result.DetailLogs.Add("Xml file check passed.");
+            _result.DetailLogs.Add("--- XmlAnalyzer Finished ---");
+        }
+
+	/// <summary>
+	/// 辅助方法：从输入字符串中提取前两个数字序列，并用下划线连接成一个键。
+	/// 例如，"Loc102M401_GripperCyl" -> "102_401"
+	/// </summary>
+	    private string GetNumericKey(string input)
+	    {
+	    	if (string.IsNullOrEmpty(input))
+	    	{
+	    		return string.Empty;
+	    	}
+        
+	    	// 使用正则表达式查找字符串中所有的数字序列
+	    	var matches = Regex.Matches(input, @"\d+");
+        
+	    	// 提取前两个找到的数字
+	    	var firstTwoNumbers = matches.Cast<Match>()
+	    								 .Select(m => m.Value)
+	    								 .Take(2)
+	    								 .ToList();
+        
+	    	// 必须有两个数字才能构成一个有效的键
+	    	if (firstTwoNumbers.Count == 2)
+	    	{
+	    		return string.Join("_", firstTwoNumbers);
+	    	}
+        
+	    	return string.Empty; // 如果不足两个数字，则返回空，无法匹配
+	    }
+    }
+
+}
