@@ -1,0 +1,27 @@
+Id,NodeType,Name,BMK,CommandIdx,Comment,Peripheral,Vendor,Type
+1,Reserve,Reserve_mes off,Reserve_mes off,0,"process select dialog
+MES off only",,,
+2,Reserve,Reserve_refreshData,Reserve_refreshData,0,refresh WpcData,,,
+3,CallSequence,SqS_LiftToProcess,SqS_LiftToProcess,0,"Execute
+SqS_LiftToProcess",,,
+4,Reserve,Reserve_reworkOrNot,Reserve_reworkOrNot,0,Rework or not?,,,
+5,WaitBool,Bool.Station.MesOff,Bool.Station.MesOff,0,check MES off or not,,,
+6,Reserve,Reserve1,Reserve1,1,simple rework dialog,,,
+7,Reserve,Reserve2,Reserve2,1,set rework data,,,
+8,Reserve,Reserve3,Reserve3,1,"ecode string
+GrooveArray
+ONLY REWORK",,,
+9,CallSequence,SqS_RotateToWork,SqS_RotateToWork,1,"Execute
+SqS_RotateToWork",,,
+10,Action,Wp201T713_LinearAxis_1,Wp201T713_LinearAxis,1,"execute unit
+Wp201T713_LinearAxis
+START_POS",,,
+11,Reserve,Reserve4,Reserve4,1,"check which stream
+is ready",,,
+12,Action,Wp201T713_LinearAxis_1,Wp201T713_LinearAxis,1,"execute unit
+Wp201T713_LinearAxis
+START_POS",,,
+13,Reserve,Reserve5,Reserve5,1,Check ExecState,,,
+14,CallSequence,Wp101Vision.SqS_HandleOms,Wp101Vision.SqS_HandleOms,1,"Wait SubChain Wp101Vision
+SqS_HandleOms done",,,
+15,CallSequence,,,0,,,,

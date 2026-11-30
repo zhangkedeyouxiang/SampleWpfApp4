@@ -102,3 +102,15 @@ C:\Project\AutomationInterface\program\SampleWpfApp3\TwinCatAutomator\obj\Debug\
 C:\Project\AutomationInterface\program\SampleWpfApp3\TwinCatAutomator\obj\Debug\ConsoleApp2.application
 C:\Project\AutomationInterface\program\SampleWpfApp3\TwinCatAutomator\obj\Debug\ConsoleApp2.exe
 C:\Project\AutomationInterface\program\SampleWpfApp3\TwinCatAutomator\obj\Debug\ConsoleApp2.pdb
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\obj\Debug\TwinCatAutomator.csproj.AssemblyReference.cache
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\obj\Debug\TwinCatAutomator.csproj.CoreCompileInputs.cache
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\obj\Debug\ConsoleApp2.exe
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\obj\Debug\ConsoleApp2.pdb
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\bin\Debug\ConsoleApp2.exe.config
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\bin\Debug\ConsoleApp2.exe.manifest
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\bin\Debug\ConsoleApp2.application
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\bin\Debug\ConsoleApp2.exe
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\bin\Debug\ConsoleApp2.pdb
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\obj\Debug\ConsoleApp2.exe.manifest
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\obj\Debug\ConsoleApp2.application
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\obj\Debug\ConsoleApp2.exe.config

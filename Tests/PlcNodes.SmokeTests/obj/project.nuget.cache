@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "dgSpecHash": "/FOQAuQ9yb8=",
+  "success": true,
+  "projectFilePath": "C:\\Project\\AutoCode\\Prog\\SampleWpfApp4\\Tests\\PlcNodes.SmokeTests\\PlcNodes.SmokeTests.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\Ke\\.nuget\\packages\\communitytoolkit.mvvm\\7.1.2\\communitytoolkit.mvvm.7.1.2.nupkg.sha512",
+    "C:\\Users\\Ke\\.nuget\\packages\\microsoft.netcore.app.ref\\6.0.36\\microsoft.netcore.app.ref.6.0.36.nupkg.sha512",
+    "C:\\Users\\Ke\\.nuget\\packages\\microsoft.windowsdesktop.app.ref\\6.0.36\\microsoft.windowsdesktop.app.ref.6.0.36.nupkg.sha512",
+    "C:\\Users\\Ke\\.nuget\\packages\\microsoft.aspnetcore.app.ref\\6.0.36\\microsoft.aspnetcore.app.ref.6.0.36.nupkg.sha512",
+    "C:\\Users\\Ke\\.nuget\\packages\\microsoft.netcore.app.host.win-x64\\6.0.36\\microsoft.netcore.app.host.win-x64.6.0.36.nupkg.sha512"
+  ],
+  "logs": []
+}

@@ -1,0 +1,17 @@
+2026-11-29 04:50:35.572: [INFO] CurrentProfilePath: C:\Project\AutoCode\Prog\SampleWpfApp4\AutoSfcGenerator\bin\Debug\net6.0-windows10.0.19041.0\AutoSfcGenerator.exe.WebView2\EBWebView\Default
+2026-11-29 04:50:35.572: [INFO] Profiles total count: 1
+2026-11-29 04:50:35.572: [INFO] Profile: name=用户配置 1 path=C:\Project\AutoCode\Prog\SampleWpfApp4\AutoSfcGenerator\bin\Debug\net6.0-windows10.0.19041.0\AutoSfcGenerator.exe.WebView2\EBWebView\Default lastActive=null
+2026-11-29 04:50:35.572: [INFO] LastUsedProfileDir: C:\Project\AutoCode\Prog\SampleWpfApp4\AutoSfcGenerator\bin\Debug\net6.0-windows10.0.19041.0\AutoSfcGenerator.exe.WebView2\EBWebView\Default
+2026-11-29 04:50:35.572: [INFO] OnDoneLoading sync enabled: 0
+2026-11-29 04:50:35.572: [INFO] BookmarkModelLoaded, ids_reassigned: 0
+2026-11-29 04:50:35.572: [INFO] BookmarksLoadDropped droppedNodes=0
+2026-11-29 04:50:35.572: [INFO] BookmarksSnapshot Startup total=0 bar=0 other=0 mobile=0 showBar=0 showBarNTP=1
+2026-11-29 05:32:00.469: [INFO] BookmarksSnapshot Shutdown total=0 bar=0 other=0 mobile=0 showBar=0 showBarNTP=1
+2026-11-29 23:39:48.734: [INFO] CurrentProfilePath: C:\Project\AutoCode\Prog\SampleWpfApp4\AutoSfcGenerator\bin\Debug\net6.0-windows10.0.19041.0\AutoSfcGenerator.exe.WebView2\EBWebView\Default
+2026-11-29 23:39:48.734: [INFO] Profiles total count: 1
+2026-11-29 23:39:48.734: [INFO] Profile: name=用户配置 1 path=C:\Project\AutoCode\Prog\SampleWpfApp4\AutoSfcGenerator\bin\Debug\net6.0-windows10.0.19041.0\AutoSfcGenerator.exe.WebView2\EBWebView\Default lastActive=null
+2026-11-29 23:39:48.734: [INFO] LastUsedProfileDir: C:\Project\AutoCode\Prog\SampleWpfApp4\AutoSfcGenerator\bin\Debug\net6.0-windows10.0.19041.0\AutoSfcGenerator.exe.WebView2\EBWebView\Default
+2026-11-29 23:39:48.734: [INFO] OnDoneLoading sync enabled: 0
+2026-11-29 23:39:48.734: [INFO] BookmarkModelLoaded, ids_reassigned: 0
+2026-11-29 23:39:48.734: [INFO] BookmarksLoadDropped droppedNodes=0
+2026-11-29 23:39:48.734: [INFO] BookmarksSnapshot Startup total=0 bar=0 other=0 mobile=0 showBar=0 showBarNTP=1

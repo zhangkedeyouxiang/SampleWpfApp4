@@ -1,0 +1,11 @@
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\bin\Release\ConsoleApp2.exe.config
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\bin\Release\ConsoleApp2.exe.manifest
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\bin\Release\ConsoleApp2.application
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\bin\Release\ConsoleApp2.exe
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\bin\Release\ConsoleApp2.pdb
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\obj\Release\TwinCatAutomator.csproj.AssemblyReference.cache
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\obj\Release\TwinCatAutomator.csproj.CoreCompileInputs.cache
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\obj\Release\ConsoleApp2.exe.manifest
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\obj\Release\ConsoleApp2.application
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\obj\Release\ConsoleApp2.exe
+C:\Project\AutoCode\Prog\SampleWpfApp4\TwinCatAutomator\obj\Release\ConsoleApp2.pdb

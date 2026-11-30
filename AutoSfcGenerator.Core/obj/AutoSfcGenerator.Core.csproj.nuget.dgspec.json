@@ -1,33 +1,27 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Project\\AutomationInterface\\program\\AutoSfcGenerate\\v0.2\\SampleWpfApp4\\AutoSfcGenerator.Core\\AutoSfcGenerator.Core.csproj": {}
+    "C:\\Project\\AutoCode\\Prog\\SampleWpfApp4\\AutoSfcGenerator.Core\\AutoSfcGenerator.Core.csproj": {}
   },
   "projects": {
-    "C:\\Project\\AutomationInterface\\program\\AutoSfcGenerate\\v0.2\\SampleWpfApp4\\AutoSfcGenerator.Core\\AutoSfcGenerator.Core.csproj": {
+    "C:\\Project\\AutoCode\\Prog\\SampleWpfApp4\\AutoSfcGenerator.Core\\AutoSfcGenerator.Core.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Project\\AutomationInterface\\program\\AutoSfcGenerate\\v0.2\\SampleWpfApp4\\AutoSfcGenerator.Core\\AutoSfcGenerator.Core.csproj",
+        "projectUniqueName": "C:\\Project\\AutoCode\\Prog\\SampleWpfApp4\\AutoSfcGenerator.Core\\AutoSfcGenerator.Core.csproj",
         "projectName": "AutoSfcGenerator.Core",
-        "projectPath": "C:\\Project\\AutomationInterface\\program\\AutoSfcGenerate\\v0.2\\SampleWpfApp4\\AutoSfcGenerator.Core\\AutoSfcGenerator.Core.csproj",
-        "packagesPath": "C:\\Users\\ZNK1CNG\\.nuget\\packages\\",
-        "outputPath": "C:\\Project\\AutomationInterface\\program\\AutoSfcGenerate\\v0.2\\SampleWpfApp4\\AutoSfcGenerator.Core\\obj\\",
+        "projectPath": "C:\\Project\\AutoCode\\Prog\\SampleWpfApp4\\AutoSfcGenerator.Core\\AutoSfcGenerator.Core.csproj",
+        "packagesPath": "C:\\Users\\Ke\\.nuget\\packages\\",
+        "outputPath": "C:\\Project\\AutoCode\\Prog\\SampleWpfApp4\\AutoSfcGenerator.Core\\obj\\",
         "projectStyle": "PackageReference",
-        "fallbackFolders": [
-          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
-        ],
         "configFilePaths": [
-          "C:\\Users\\ZNK1CNG\\AppData\\Roaming\\NuGet\\NuGet.Config",
-          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
+          "C:\\Users\\Ke\\AppData\\Roaming\\NuGet\\NuGet.Config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
         "originalTargetFrameworks": [
           "netstandard2.0"
         ],
         "sources": {
-          "C:\\App\\ctrlx-automation-sdk\\nuget": {},
           "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
-          "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\Twincat": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
@@ -46,7 +40,7 @@
           "auditLevel": "low",
           "auditMode": "direct"
         },
-        "SdkAnalysisLevel": "10.0.200"
+        "SdkAnalysisLevel": "9.0.300"
       },
       "frameworks": {
         "netstandard2.0": {
@@ -74,7 +68,7 @@
           ],
           "assetTargetFallback": true,
           "warn": true,
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.202\\RuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.321\\RuntimeIdentifierGraph.json"
         }
       }
     }

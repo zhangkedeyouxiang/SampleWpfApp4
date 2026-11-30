@@ -17,10 +17,14 @@ namespace AutoSfcGenerator.Generator.Models
     {
      public GraphNode Target { get; }
      public string Label { get; }
-     public GraphEdge(GraphNode target, string label)
+     public string ArrowSymbol { get; }
+     public bool IsExplicitJump => ArrowSymbol == "-.->";
+
+     public GraphEdge(GraphNode target, string label, string arrowSymbol = "-->")
      {
       Target = target;
       Label = label ?? string.Empty;
+      ArrowSymbol = string.IsNullOrWhiteSpace(arrowSymbol) ? "-->" : arrowSymbol;
      }
     }
 

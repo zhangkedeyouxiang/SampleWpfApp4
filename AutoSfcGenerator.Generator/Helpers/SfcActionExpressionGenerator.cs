@@ -166,12 +166,16 @@ namespace AutoSfcGenerator.Generator.Helpers
             if (bmk.ToUpper().Contains("SQS") || bmk.ToUpper().Contains("SQC"))
             {
                 int pointIdx = bmk.IndexOf(".");
-                string first = bmk.Substring(0, pointIdx) ;
-                string second = bmk.Substring(pointIdx + 1);
-                string actSecond = second.Replace(first+ "_", "");
                 if (pointIdx > 0)
                 {
+                    string first = bmk.Substring(0, pointIdx);
+                    string second = bmk.Substring(pointIdx + 1);
+                    string actSecond = second.Replace(first + "_", "");
                     ActualBmk = first + "." + actSecond;
+                }
+                else
+                {
+                    ActualBmk = bmk;
                 }
             }
             else

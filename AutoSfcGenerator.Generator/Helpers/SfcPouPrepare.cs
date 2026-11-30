@@ -23,9 +23,14 @@ namespace AutoSfcGenerator.Generator.Helpers
         private readonly HashSet<string> _processedNodes = new();
         private readonly Dictionary<string, SfcStep> _createdSteps = new();
 
-        // Rendezvous Tracking
+        // Rendezvous & Jump Tracking
         private readonly HashSet<string> _convergenceNodeIds = new();
         private readonly HashSet<string> _targetOfConnectionIds = new(); // Extremely important optimization for fast lookup of Jump sources
+        private readonly HashSet<(string SourceId, string TargetId)> _backEdges = new();
+        private readonly Dictionary<string, int> _topoOrder = new();
+        private readonly Dictionary<string, HashSet<string>> _forwardReachable = new();
+        private readonly Dictionary<string, bool> _allPathsEndInJump = new();
+        private readonly Dictionary<string, List<JumpStep>> _pendingJumpSteps = new();
 
         // calulator
         private int _localIdCounter = 1;
@@ -68,19 +73,273 @@ namespace AutoSfcGenerator.Generator.Helpers
         }
 
         /// <summary>
-        /// Pre-analyzes the graph structure to identify convergence points.
+        /// Pre-analyzes the graph structure to identify back-edges (loops), topological order,
+        /// forward reachability, jump-only branches, and true forward convergence points.
         /// </summary>
         private void PreAnalyzeGraph()
         {
-            //("\n--- Step 1.5: Pre-analysis diagram structure ---");
+            _convergenceNodeIds.Clear();
+            _backEdges.Clear();
+            _topoOrder.Clear();
+            _forwardReachable.Clear();
+            _allPathsEndInJump.Clear();
+
+            if (!_graph.Any()) return;
+
+            var startNodes = FindStartNodes();
+            var color = new Dictionary<string, int>(); // 0 = unvisited, 1 = visiting, 2 = visited
+            var postOrder = new List<string>();
+
+            void Dfs(GraphNode u)
+            {
+                color[u.Id] = 1;
+                foreach (var edge in u.OutgoingEdges)
+                {
+                    if (edge.IsExplicitJump) continue;
+                    var v = edge.Target;
+                    color.TryGetValue(v.Id, out int vColor);
+                    if (vColor == 1)
+                    {
+                        // Cycle-closing back-edge -> always rendered as jumpStep
+                        _backEdges.Add((u.Id, v.Id));
+                    }
+                    else if (vColor == 0)
+                    {
+                        Dfs(v);
+                    }
+                }
+                color[u.Id] = 2;
+                postOrder.Add(u.Id);
+            }
+
+            foreach (var start in startNodes)
+            {
+                if (!color.ContainsKey(start.Id)) Dfs(start);
+            }
             foreach (var node in _graph.Values)
             {
-                if (node.IncomingNodes.Count > 1)
+                if (!color.ContainsKey(node.Id)) Dfs(node);
+            }
+
+            postOrder.Reverse();
+            for (int i = 0; i < postOrder.Count; i++)
+            {
+                _topoOrder[postOrder[i]] = i;
+            }
+
+            // Compute forward in-degree (excluding back-edges and explicit jump edges)
+            var forwardInDegree = new Dictionary<string, int>();
+            foreach (var node in _graph.Values)
+            {
+                foreach (var edge in node.OutgoingEdges)
                 {
-                    _convergenceNodeIds.Add(node.Id);
+                    if (IsJumpOrBackEdge(node, edge)) continue;
+                    forwardInDegree.TryGetValue(edge.Target.Id, out int count);
+                    forwardInDegree[edge.Target.Id] = count + 1;
                 }
             }
-            //($"Analysis finished, {_convergenceNodeIds.Count} potential convergence nodes found.");
+
+            foreach (var kvp in forwardInDegree)
+            {
+                if (kvp.Value > 1)
+                {
+                    _convergenceNodeIds.Add(kvp.Key);
+                }
+            }
+
+            // Bottom-up forward reachability & jump-only path analysis on the forward DAG
+            for (int i = postOrder.Count - 1; i >= 0; i--)
+            {
+                var id = postOrder[i];
+                var node = _graph[id];
+                var reach = new HashSet<string> { id };
+                var forwardTargets = new List<GraphNode>();
+                bool hasJumpOrBackOut = false;
+
+                foreach (var edge in node.OutgoingEdges)
+                {
+                    if (IsJumpOrBackEdge(node, edge))
+                    {
+                        hasJumpOrBackOut = true;
+                        continue;
+                    }
+                    forwardTargets.Add(edge.Target);
+                    if (_forwardReachable.TryGetValue(edge.Target.Id, out var targetReach))
+                    {
+                        reach.UnionWith(targetReach);
+                    }
+                }
+
+                _forwardReachable[id] = reach;
+                _allPathsEndInJump[id] = forwardTargets.Count == 0
+                    ? hasJumpOrBackOut
+                    : forwardTargets.All(t => _allPathsEndInJump.TryGetValue(t.Id, out var endsInJump) && endsInJump);
+            }
+        }
+
+        private List<GraphNode> FindStartNodes()
+        {
+            var startNodes = _graph.Values.Where(n => n.IncomingNodes.Count == 0).ToList();
+            if (!startNodes.Any() && _graph.Any())
+            {
+                // When the start node is also a loop target (no node has in-degree 0),
+                // prefer the earliest row in _sortedRows before falling back to graph insertion order.
+                var firstRow = _sortedRows?.FirstOrDefault(r => !string.IsNullOrEmpty(r.UniqueId) && _graph.ContainsKey(r.UniqueId));
+                if (firstRow != null)
+                {
+                    startNodes.Add(_graph[firstRow.UniqueId]);
+                }
+                else
+                {
+                    startNodes.Add(_graph.Values.First());
+                }
+            }
+            return startNodes;
+        }
+
+        private bool IsJumpOrBackEdge(GraphNode source, GraphEdge edge)
+            => edge.IsExplicitJump || _backEdges.Contains((source.Id, edge.Target.Id));
+
+        private bool CanReachForward(string fromNodeId, string targetNodeId)
+        {
+            if (string.IsNullOrEmpty(fromNodeId) || string.IsNullOrEmpty(targetNodeId)) return false;
+            return _forwardReachable.TryGetValue(fromNodeId, out var reach) && reach.Contains(targetNodeId);
+        }
+
+        private bool IsStrictlyDownstreamOf(string candidateNodeId, string referenceNodeId)
+        {
+            if (string.IsNullOrEmpty(candidateNodeId) || string.IsNullOrEmpty(referenceNodeId)) return false;
+            if (candidateNodeId == referenceNodeId) return false;
+            return CanReachForward(referenceNodeId, candidateNodeId);
+        }
+
+        private int GetTopoIndex(string nodeId)
+            => _topoOrder.TryGetValue(nodeId, out int idx) ? idx : int.MaxValue;
+
+        private bool ShouldEmitJumpForEdge(GraphNode source, GraphEdge edge, string stopNodeId)
+        {
+            if (edge == null) return false;
+            if (IsJumpOrBackEdge(source, edge)) return true;
+
+            var targetId = edge.Target.Id;
+            if (stopNodeId != null && targetId == stopNodeId) return false;
+            if (_createdSteps.ContainsKey(targetId)) return true;
+            if (stopNodeId != null && IsStrictlyDownstreamOf(targetId, stopNodeId)) return true;
+
+            return false;
+        }
+
+        private RelationsSummaryRow GetOrCreateRow(GraphNode node)
+        {
+            var row = FindRowByUniqueId(node.Id, _sortedRows);
+            if (row != null) return row;
+
+            var label = string.IsNullOrWhiteSpace(node.Label) ? node.Id : node.Label;
+            return new RelationsSummaryRow
+            {
+                UniqueId = node.Id,
+                ObjectNameActionIoName = node.Id,
+                BMK = label,
+                Comments = label
+            };
+        }
+
+        private void RegisterCreatedStep(string nodeId, SfcStep step)
+        {
+            if (string.IsNullOrEmpty(nodeId) || step == null) return;
+            if (!_createdSteps.ContainsKey(nodeId))
+            {
+                _createdSteps[nodeId] = step;
+            }
+            ResolvePendingJumps(nodeId, step.Name);
+        }
+
+        private void ResolvePendingJumps(string targetNodeId, string targetStepName)
+        {
+            if (string.IsNullOrEmpty(targetNodeId) || string.IsNullOrEmpty(targetStepName)) return;
+            if (!_pendingJumpSteps.TryGetValue(targetNodeId, out var pendingList)) return;
+
+            foreach (var jumpStep in pendingList)
+            {
+                jumpStep.TargetName = targetStepName;
+                var nameAttr = jumpStep.AddData?.DataElements
+                    .Where(d => d.Name == PlcopenXmlNamespaces.SfcElement && d.attributes != null)
+                    .SelectMany(d => d.attributes.AttributeItems)
+                    .FirstOrDefault(a => a.Guid == PlcopenXmlGuids.ElementNameExpression);
+                if (nameAttr != null)
+                {
+                    nameAttr.Value = targetStepName;
+                }
+            }
+
+            _pendingJumpSteps.Remove(targetNodeId);
+        }
+
+        private JumpStep CreateJumpStep(SfcElementBaseCommon previousElement, GraphNode targetNode, int branchIndex)
+        {
+            SfcElementBaseCommon sourceElement = previousElement;
+            if (sourceElement is not SfcTransition)
+            {
+                if (sourceElement is SimultaneousConvergence conv)
+                {
+                    var convTrans = CreateTransition(conv, -1, conv.ConnectionPointIns.Count, 0);
+                    _sfcBody.Elements.Add(convTrans);
+                    sourceElement = convTrans;
+                }
+                else
+                {
+                    var trans = CreateTransition(sourceElement, branchIndex, 0, 0);
+                    _sfcBody.Elements.Add(trans);
+                    sourceElement = trans;
+                }
+            }
+
+            string targetName;
+            bool isPending = false;
+            if (targetNode == null)
+            {
+                targetName = InitialStepName;
+            }
+            else if (_createdSteps.TryGetValue(targetNode.Id, out var existingStep))
+            {
+                targetName = existingStep.Name;
+            }
+            else if (string.Equals(targetNode.Id, InitialStepName, StringComparison.OrdinalIgnoreCase))
+            {
+                targetName = InitialStepName;
+            }
+            else if (string.Equals(targetNode.Id, FinishStepName, StringComparison.OrdinalIgnoreCase))
+            {
+                targetName = FinishStepName;
+            }
+            else
+            {
+                targetName = targetNode.Id;
+                isPending = true;
+            }
+
+            var jumpStep = new JumpStep
+            {
+                LocalId = GetNextLocalId(),
+                TargetName = targetName,
+                Position = new Position(),
+                AddData = new AddData()
+            };
+            jumpStep.AddData.DataElements.Add(CreateSfcJumpStepData(jumpStep.TargetName));
+            Connect(sourceElement, jumpStep);
+            _sfcBody.Elements.Add(jumpStep);
+
+            if (isPending && targetNode != null)
+            {
+                if (!_pendingJumpSteps.TryGetValue(targetNode.Id, out var list))
+                {
+                    list = new List<JumpStep>();
+                    _pendingJumpSteps[targetNode.Id] = list;
+                }
+                list.Add(jumpStep);
+            }
+
+            return jumpStep;
         }
 
         public SFC GenerateSfc()
@@ -88,11 +347,7 @@ namespace AutoSfcGenerator.Generator.Helpers
             //("\n--- Step 2: Start generate SFC ---");
 
             // 1. Find the starting nodes
-            var startNodes = _graph.Values.Where(n => n.IncomingNodes.Count == 0).ToList();
-            if (!startNodes.Any() && _graph.Any())
-            {
-                startNodes.Add(_graph.Values.First());
-            }
+            var startNodes = FindStartNodes();
 
             // 2. Create the initial step
             CreateInitStep();
@@ -115,12 +370,25 @@ namespace AutoSfcGenerator.Generator.Helpers
                         var nextRow = FindRowByUniqueId(nextNode.Id, _sortedRows);
                         ProcessNode(nextNode, nextRow, null, BranchContext.None, false);
                     }
+                    else
+                    {
+                        ProcessNode(startNode, GetOrCreateRow(startNode), null, BranchContext.None, false);
+                    }
                 }
             }
 
             // 4. Create the finish step and jump
             CreateFinishStep();
             AddJumpStepIfNeeded();
+
+            // Final pass: resolve any pending forward jumps whose target step exists
+            foreach (var pendingTargetId in _pendingJumpSteps.Keys.ToList())
+            {
+                if (_createdSteps.TryGetValue(pendingTargetId, out var resolvedStep))
+                {
+                    ResolvePendingJumps(pendingTargetId, resolvedStep.Name);
+                }
+            }
 
             return _sfcBody;
         }
@@ -129,16 +397,30 @@ namespace AutoSfcGenerator.Generator.Helpers
 
         #region Core process control (retaining the original logical structure)
 
-        private (SfcElementBaseCommon element, GraphNode node) ProcessNode(GraphNode currentNode, RelationsSummaryRow row, SfcElementBaseCommon previousElement, BranchContext context, bool skip, int branchIndex = -1)
+        private (SfcElementBaseCommon element, GraphNode node) ProcessNode(GraphNode currentNode, RelationsSummaryRow row, SfcElementBaseCommon previousElement, BranchContext context, bool skip, int branchIndex = -1, string stopNodeId = null)
         {
             if (currentNode == null) return (previousElement, null);
 
-            // Convergence point check
-            if (_convergenceNodeIds.Contains(currentNode.Id) && !_createdSteps.ContainsKey(currentNode.Id) && (branchIndex > -1) && !skip)
+            // Explicit stop boundary for the current enclosing divergence
+            if (!skip && stopNodeId != null && currentNode.Id == stopNodeId)
             {
-                //($"Branch terminated before a known convergence point '{currentNode.Id}'.");
                 _tempContext = context;
                 return (previousElement, currentNode);
+            }
+
+            // Fallback convergence check when no explicit stopNodeId was computed
+            if (!skip && stopNodeId == null && _convergenceNodeIds.Contains(currentNode.Id) && !_createdSteps.ContainsKey(currentNode.Id) && (branchIndex > -1))
+            {
+                _tempContext = context;
+                return (previousElement, currentNode);
+            }
+
+            // Already-created step encountered again -> emit jumpStep instead of duplicating
+            if (_createdSteps.ContainsKey(currentNode.Id))
+            {
+                var jumpBranchIdx = context == BranchContext.Selection ? 0 : branchIndex;
+                var jumpStep = CreateJumpStep(previousElement, currentNode, jumpBranchIdx);
+                return (jumpStep, null);
             }
 
             var successors = FindNextNodes(currentNode, false);
@@ -146,148 +428,207 @@ namespace AutoSfcGenerator.Generator.Helpers
             // Branch handling
             if (currentNode.IsDecisionNode)
             {
-                var startRow = FindRowByUniqueId(currentNode.Id, _sortedRows);
+                var startRow = GetOrCreateRow(currentNode);
                 _tempContext = context;
-                return HandleSelectDivergence(currentNode, startRow, previousElement, successors, branchIndex, context);
+                return HandleSelectDivergence(currentNode, startRow, previousElement, successors, branchIndex, context, stopNodeId);
             }
             if (currentNode.OutgoingEdges.Count > 1)
             {
-                var startRow = FindRowByUniqueId(currentNode.Id, _sortedRows);
+                var startRow = GetOrCreateRow(currentNode);
                 _tempContext = context;
-                return HandleDivergence(currentNode, startRow, previousElement, successors, branchIndex, context);
+                return HandleDivergence(currentNode, startRow, previousElement, successors, branchIndex, context, stopNodeId);
             }
 
             // Linear sequence processing
-            var startRow1 = FindRowByUniqueId(currentNode.Id, _sortedRows);
+            var startRow1 = GetOrCreateRow(currentNode);
             _tempContext = context;
             if (context == BranchContext.Selection)
             {
                 //select
-                return GenerateExtendedLinearSequenceSelect(currentNode, startRow1, previousElement, branchIndex, context);
+                return GenerateExtendedLinearSequenceSelect(currentNode, startRow1, previousElement, branchIndex, context, stopNodeId);
             }
             //parallel
-            return GenerateExtendedLinearSequence(currentNode, startRow1, previousElement, branchIndex, context);
+            return GenerateExtendedLinearSequence(currentNode, startRow1, previousElement, branchIndex, context, stopNodeId);
         }
 
-        private (SfcElementBaseCommon, GraphNode) HandleDivergence(GraphNode currentNode, RelationsSummaryRow row, SfcElementBaseCommon previousElement, List<GraphNode> branches, int branchIndex, BranchContext context)
+        private (SfcElementBaseCommon, GraphNode) HandleDivergence(GraphNode currentNode, RelationsSummaryRow row, SfcElementBaseCommon previousElement, List<GraphNode> branches, int branchIndex, BranchContext context, string stopNodeId = null)
         {
             _processedNodes.Add(currentNode.Id);
-            var actRow = FindRowByUniqueId(currentNode.Id, _sortedRows);
+            var actRow = GetOrCreateRow(currentNode);
 
             // Use the refactored method to create Steps
             var (mainStep, followUpStep) = CreateStepPair(actRow, previousElement, branchIndex);
+            RegisterCreatedStep(currentNode.Id, mainStep);
 
             var transition = CreateTransition(followUpStep, branchIndex, 0, 0);
             _sfcBody.Elements.Add(transition);
-            return GenerateDivergence(transition, branches, context, branchIndex);
+            return GenerateDivergence(transition, branches, context, branchIndex, stopNodeId);
         }
 
-        private (SfcElementBaseCommon, GraphNode) HandleSelectDivergence(GraphNode currentNode, RelationsSummaryRow row, SfcElementBaseCommon previousElement, List<GraphNode> branches, int branchIndex, BranchContext context)
+        private (SfcElementBaseCommon, GraphNode) HandleSelectDivergence(GraphNode currentNode, RelationsSummaryRow row, SfcElementBaseCommon previousElement, List<GraphNode> branches, int branchIndex, BranchContext context, string stopNodeId = null)
         {
             _processedNodes.Add(currentNode.Id);
-            var actRow = FindRowByUniqueId(currentNode.Id, _sortedRows);
+            var actRow = GetOrCreateRow(currentNode);
 
             var (mainStep, followUpStep) = CreateStepPair(actRow, previousElement, branchIndex);
+            RegisterCreatedStep(currentNode.Id, mainStep);
+
             var selectStep = CreateSelectStep(actRow, followUpStep, branchIndex);
             _sfcBody.Elements.Add(selectStep);
 
-            return GenerateSelectDivergence(selectStep, branches, currentNode, context, branchIndex);
+            return GenerateSelectDivergence(selectStep, branches, currentNode, context, branchIndex, stopNodeId);
         }
 
-        private (SfcElementBaseCommon element, GraphNode node) GenerateExtendedLinearSequence(GraphNode currentNode, RelationsSummaryRow row, SfcElementBaseCommon previousElement, int branchIndex, BranchContext context)
+        private (SfcElementBaseCommon element, GraphNode node) GenerateExtendedLinearSequence(GraphNode currentNode, RelationsSummaryRow row, SfcElementBaseCommon previousElement, int branchIndex, BranchContext context, string stopNodeId = null)
         {
             _processedNodes.Add(currentNode.Id);
-            var nextNode = FindNextNodes(currentNode).FirstOrDefault();
-            bool isBranchEnd = nextNode == null || _convergenceNodeIds.Contains(nextNode.Id);
+            var outEdge = currentNode.OutgoingEdges.FirstOrDefault();
+            var nextNode = outEdge?.Target;
+
+            // Back-edge, explicit jump edge, already-created target, or out-of-scope forward jump
+            if (outEdge != null && ShouldEmitJumpForEdge(currentNode, outEdge, stopNodeId))
+            {
+                var (jumpMainStep, jumpFollowUpStep) = CreateStepPair(row, previousElement, branchIndex);
+                RegisterCreatedStep(currentNode.Id, jumpMainStep);
+
+                var jumpStep = CreateJumpStep(jumpFollowUpStep, nextNode, branchIndex);
+                return (jumpStep, null);
+            }
+
+            bool reachesStop = nextNode != null && (
+                (stopNodeId != null && nextNode.Id == stopNodeId) ||
+                (stopNodeId == null && _convergenceNodeIds.Contains(nextNode.Id)));
+            bool isBranchEnd = nextNode == null || reachesStop;
 
             if (isBranchEnd && branchIndex > -1)
             {
-                // Special handling for branch end
+                // Special handling for parallel branch end
                 var step = CreateMainStep(row, previousElement, false, branchIndex);
                 _sfcBody.Elements.Add(step);
+                RegisterCreatedStep(currentNode.Id, step);
 
-                if (isBranchEnd)
-                {
-                    var transition = CreateTransition(step, branchIndex, 0, 0);
-                    _sfcBody.Elements.Add(transition);
+                var transition = CreateTransition(step, branchIndex, 0, 0);
+                _sfcBody.Elements.Add(transition);
 
-                    var (waitStep, branchStep) = CreateWaitBranchStepBlock(row, step, transition, branchIndex);
-                    _stepNoCounter = GetStepNoIncrease(_stepNoCounter);
-                    return (branchStep, currentNode);
-                }
-
-                var transition1 = CreateTransition(step, branchIndex, 0, 0);
-                _sfcBody.Elements.Add(transition1);
-                return ProcessNode(nextNode, row, transition1, context, false, branchIndex);
+                var (waitStep, branchStep) = CreateWaitBranchStepBlock(row, step, transition, branchIndex);
+                _stepNoCounter = GetStepNoIncrease(_stepNoCounter);
+                return (branchStep, currentNode);
             }
             else
             {
                 // Normal Steps A -> B logic
                 var (mainStep, followUpStep) = CreateStepPair(row, previousElement, branchIndex);
+                RegisterCreatedStep(currentNode.Id, mainStep);
 
-                if (nextNode == null || _processedNodes.Contains(nextNode.Id))
+                if (nextNode == null)
                 {
                     return (followUpStep, currentNode);
+                }
+
+                if (_processedNodes.Contains(nextNode.Id) || _createdSteps.ContainsKey(nextNode.Id))
+                {
+                    var jumpStep = CreateJumpStep(followUpStep, nextNode, branchIndex);
+                    return (jumpStep, null);
                 }
 
                 var transitionToNext = CreateTransition(followUpStep, branchIndex, 0, 0);
                 _sfcBody.Elements.Add(transitionToNext);
 
-                return ProcessNode(nextNode, row, transitionToNext, context, false, branchIndex);
+                return ProcessNode(nextNode, row, transitionToNext, context, false, branchIndex, stopNodeId);
             }
         }
 
-        // ... GenerateExtendedLinearSequenceSelect (similar logic, omitted for brevity, logic remains unchanged) ...
-        private (SfcElementBaseCommon element, GraphNode node) GenerateExtendedLinearSequenceSelect(GraphNode currentNode, RelationsSummaryRow row, SfcElementBaseCommon previousElement, int branchIndex, BranchContext context)
+        private (SfcElementBaseCommon element, GraphNode node) GenerateExtendedLinearSequenceSelect(GraphNode currentNode, RelationsSummaryRow row, SfcElementBaseCommon previousElement, int branchIndex, BranchContext context, string stopNodeId = null)
         {
-            _processedNodes.Add(currentNode.Id);
-            var nextNode = FindNextNodes(currentNode).FirstOrDefault();
-            var nextNextNode = FindNextNodes(nextNode).FirstOrDefault();
-            bool isBranchEnd = nextNode == null || _convergenceNodeIds.Contains(nextNode.Id);
+            if (currentNode == null)
+            {
+                _currentSelectIndex = branchIndex;
+                return (previousElement, null);
+            }
 
-            if ((isBranchEnd) && (branchIndex > -1))
+            _processedNodes.Add(currentNode.Id);
+            var outEdge = currentNode.OutgoingEdges.FirstOrDefault();
+            var nextNode = outEdge?.Target;
+
+            // Back-edge, explicit jump edge, already-created target, or out-of-scope forward jump
+            if (outEdge != null && ShouldEmitJumpForEdge(currentNode, outEdge, stopNodeId))
+            {
+                var (jumpMainStep, jumpFollowUpStep) = CreateStepPair(row, previousElement, 0);
+                RegisterCreatedStep(currentNode.Id, jumpMainStep);
+
+                var jumpStep = CreateJumpStep(jumpFollowUpStep, nextNode, 0);
+                _currentSelectIndex = branchIndex;
+                return (jumpStep, null);
+            }
+
+            bool reachesStop = nextNode != null && (
+                (stopNodeId != null && nextNode.Id == stopNodeId) ||
+                (stopNodeId == null && _convergenceNodeIds.Contains(nextNode.Id)));
+            bool isBranchEnd = nextNode == null || reachesStop;
+
+            if (isBranchEnd && branchIndex > -1)
             {
                 var (mainStep, followUpStep) = CreateStepPair(row, previousElement, 0);
+                RegisterCreatedStep(currentNode.Id, mainStep);
+
                 var transitionToNext = CreateTransition(followUpStep, 0, 0, 0);
                 _sfcBody.Elements.Add(transitionToNext);
 
                 _currentSelectIndex = branchIndex;
-                if (nextNode == null || _processedNodes.Contains(nextNode.Id) || nextNextNode == null)
-                {
-                    return (transitionToNext, currentNode);
-                }
-
-                if (branchIndex > -1) return (transitionToNext, nextNode);
-
-                return ProcessNode(nextNode, row, transitionToNext, context, false, branchIndex);
-
+                return (transitionToNext, reachesStop ? nextNode : currentNode);
             }
             else
             {
-                if (currentNode != null)
-                {
-                    var (mainStep, followUpStep) = CreateStepPair(row, previousElement, 0);
+                var (mainStep, followUpStep) = CreateStepPair(row, previousElement, 0);
+                RegisterCreatedStep(currentNode.Id, mainStep);
 
-                    if (nextNode == null || _processedNodes.Contains(nextNode.Id))
-                    {
-                        _currentSelectIndex = branchIndex;
-                        return (followUpStep, currentNode);
-                    }
-
-                    var transitionToNext = CreateTransition(followUpStep, 0, 0, 0);
-                    _sfcBody.Elements.Add(transitionToNext);
-                    _currentSelectIndex = branchIndex;
-                    return ProcessNode(nextNode, row, transitionToNext, context, false, branchIndex);
-                }
-                else
+                if (nextNode == null)
                 {
                     _currentSelectIndex = branchIndex;
-                    return (previousElement, currentNode);
+                    return (followUpStep, currentNode);
                 }
+
+                if (_processedNodes.Contains(nextNode.Id) || _createdSteps.ContainsKey(nextNode.Id))
+                {
+                    var jumpStep = CreateJumpStep(followUpStep, nextNode, 0);
+                    _currentSelectIndex = branchIndex;
+                    return (jumpStep, null);
+                }
+
+                var transitionToNext = CreateTransition(followUpStep, 0, 0, 0);
+                _sfcBody.Elements.Add(transitionToNext);
+                _currentSelectIndex = branchIndex;
+                return ProcessNode(nextNode, row, transitionToNext, context, false, branchIndex, stopNodeId);
             }
         }
 
-        private (SfcElementBaseCommon element, GraphNode node) GenerateDivergence(SfcElementBaseCommon previousElement, List<GraphNode> branches, BranchContext context, int branchIndex)
+        private string FindCommonConvergenceNodeId(List<GraphNode> branchTargets, string enclosingStopNodeId, bool requireAllBranches)
+        {
+            if (branchTargets == null || branchTargets.Count < 2) return null;
+
+            var reachCounts = new Dictionary<string, int>();
+            foreach (var target in branchTargets)
+            {
+                if (!_forwardReachable.TryGetValue(target.Id, out var reach)) continue;
+                foreach (var nid in reach)
+                {
+                    reachCounts.TryGetValue(nid, out int c);
+                    reachCounts[nid] = c + 1;
+                }
+            }
+
+            int minBranches = requireAllBranches ? branchTargets.Count : 2;
+            var candidates = reachCounts
+                .Where(kvp => kvp.Value >= minBranches)
+                .Select(kvp => kvp.Key)
+                .Where(nid => string.IsNullOrEmpty(enclosingStopNodeId) || !IsStrictlyDownstreamOf(nid, enclosingStopNodeId))
+                .OrderBy(GetTopoIndex)
+                .ToList();
+
+            return candidates.FirstOrDefault();
+        }
+
+        private (SfcElementBaseCommon element, GraphNode node) GenerateDivergence(SfcElementBaseCommon previousElement, List<GraphNode> branches, BranchContext context, int branchIndex, string enclosingStopNodeId = null)
         {
             var divergence = new SimultaneousDivergence
             {
@@ -297,22 +638,29 @@ namespace AutoSfcGenerator.Generator.Helpers
                 AddData = new AddData()
             };
             Connect(previousElement, divergence);
-            divergence.AddData.DataElements.Add(CreateSfcDivergenceData(divergence.Name));
+            for (int c = 0; c < branches.Count; c++)
+            {
+                divergence.ConnectionPointOuts.Add(new SfcStepOutputConnectionPoint { FormalParameter = "sfc" });
+            }
+            divergence.AddData.DataElements.Add(CreateSfcDivergenceData(divergence.Name, isSimultaneous: true));
             _sfcBody.Elements.Add(divergence);
+
+            var localConvergenceId = FindCommonConvergenceNodeId(branches, enclosingStopNodeId, requireAllBranches: true);
+            var branchStopNodeId = localConvergenceId ?? enclosingStopNodeId;
 
             var branchEnds = new List<(SfcElementBaseCommon element, GraphNode node)>();
             int i = 0;
             foreach (var branchStartNode in branches)
             {
-                var actRow = FindRowByUniqueId(branchStartNode.Id, _sortedRows);
-                var branchEndResult = ProcessNode(branchStartNode, actRow, divergence, BranchContext.Parallel, false, i);
+                var actRow = GetOrCreateRow(branchStartNode);
+                var branchEndResult = ProcessNode(branchStartNode, actRow, divergence, BranchContext.Parallel, false, i, branchStopNodeId);
                 if (branchEndResult.element != null) branchEnds.Add(branchEndResult);
                 i++;
             }
-            return GenerateConvergence(branchEnds, context, branchIndex);
+            return GenerateConvergence(branchEnds, context, branchIndex, localConvergenceId, enclosingStopNodeId);
         }
 
-        private (SfcElementBaseCommon element, GraphNode node) GenerateSelectDivergence(SfcElementBaseCommon previousElement, List<GraphNode> branches, GraphNode decisionNode, BranchContext context, int branchIndex)
+        private (SfcElementBaseCommon element, GraphNode node) GenerateSelectDivergence(SfcElementBaseCommon previousElement, List<GraphNode> branches, GraphNode decisionNode, BranchContext context, int branchIndex, string enclosingStopNodeId = null)
         {
             var name = $"Branch{GetNextBranchId()}";
             var selectDivergence = new SelectionDivergence
@@ -322,28 +670,131 @@ namespace AutoSfcGenerator.Generator.Helpers
                 AddData = new AddData()
             };
             Connect(previousElement, selectDivergence);
-            selectDivergence.AddData.DataElements.Add(CreateSfcDivergenceData(name));
+            for (int c = 0; c < decisionNode.OutgoingEdges.Count; c++)
+            {
+                selectDivergence.ConnectionPointOuts.Add(new SfcStepOutputConnectionPoint { FormalParameter = "sfc" });
+            }
+            selectDivergence.AddData.DataElements.Add(CreateSfcDivergenceData(name, isSimultaneous: false));
             _sfcBody.Elements.Add(selectDivergence);
 
+            // Classify outgoing branches into direct jumps, jump-terminated/out-of-scope branches, and normal forward branches
+            var directJumpEdges = new HashSet<GraphEdge>();
+            var jumpOnlyEdges = new HashSet<GraphEdge>();
+            var forwardEdges = new List<GraphEdge>();
+
+            foreach (var edge in decisionNode.OutgoingEdges)
+            {
+                if (ShouldEmitJumpForEdge(decisionNode, edge, enclosingStopNodeId))
+                {
+                    directJumpEdges.Add(edge);
+                }
+                else if (_allPathsEndInJump.TryGetValue(edge.Target.Id, out bool endsOnlyInJump) && endsOnlyInJump)
+                {
+                    jumpOnlyEdges.Add(edge);
+                }
+                else if (enclosingStopNodeId != null && !CanReachForward(edge.Target.Id, enclosingStopNodeId))
+                {
+                    // Multi-step branch exiting outside the enclosing scope (will emit forward jumpStep when reaching downstream node)
+                    jumpOnlyEdges.Add(edge);
+                }
+                else
+                {
+                    forwardEdges.Add(edge);
+                }
+            }
+
+            string localConvergenceId = null;
+            GraphNode continuationNode = null;
+            GraphEdge soleForwardEdge = null;
+
+            if (forwardEdges.Count == 1)
+            {
+                // Single normal continuation branch + one or more jump branches:
+                // Emit only the branch transition inside the selectionDivergence, then continue with
+                // the continuation node AFTER selectionConvergence (matches TwinCAT SFC jumpStep layout).
+                soleForwardEdge = forwardEdges[0];
+                continuationNode = soleForwardEdge.Target;
+                localConvergenceId = continuationNode.Id;
+            }
+            else if (forwardEdges.Count >= 2)
+            {
+                localConvergenceId = FindCommonConvergenceNodeId(
+                    forwardEdges.Select(e => e.Target).ToList(),
+                    enclosingStopNodeId,
+                    requireAllBranches: false);
+
+                if (localConvergenceId != null)
+                {
+                    continuationNode = _graph[localConvergenceId];
+
+                    // Any forward branch that bypasses localConvergenceId to a strictly downstream node
+                    // is promoted to a forward jump branch relative to localConvergenceId.
+                    foreach (var edge in forwardEdges.ToList())
+                    {
+                        if (!CanReachForward(edge.Target.Id, localConvergenceId))
+                        {
+                            forwardEdges.Remove(edge);
+                            if (IsStrictlyDownstreamOf(edge.Target.Id, localConvergenceId))
+                            {
+                                directJumpEdges.Add(edge);
+                            }
+                            else
+                            {
+                                jumpOnlyEdges.Add(edge);
+                            }
+                        }
+                    }
+
+                    if (forwardEdges.Count == 1)
+                    {
+                        soleForwardEdge = forwardEdges[0];
+                        continuationNode = soleForwardEdge.Target;
+                        localConvergenceId = continuationNode.Id;
+                    }
+                }
+            }
+
+            var branchStopNodeId = localConvergenceId ?? enclosingStopNodeId;
             var branchEnds = new List<(SfcElementBaseCommon element, GraphNode node)>();
             int i = 0;
+
             foreach (var edge in decisionNode.OutgoingEdges)
             {
                 var transition = CreateTransition(selectDivergence, -1, 0, i);
                 _sfcBody.Elements.Add(transition);
 
-                var actRow = FindRowByUniqueId(edge.Target.Id, _sortedRows);
-                var branchEndResult = ProcessNode(edge.Target, actRow, transition, BranchContext.Selection, false, i);
-                if (branchEndResult.element != null) branchEnds.Add(branchEndResult);
+                if (directJumpEdges.Contains(edge))
+                {
+                    var jumpStep = CreateJumpStep(transition, edge.Target, 0);
+                    branchEnds.Add((jumpStep, null));
+                }
+                else if (edge == soleForwardEdge)
+                {
+                    // Sole forward continuation: empty branch inside divergence, continues after convergence
+                    branchEnds.Add((transition, edge.Target));
+                }
+                else if (localConvergenceId != null && edge.Target.Id == localConvergenceId)
+                {
+                    // Empty bypass branch directly reaching local convergence
+                    branchEnds.Add((transition, edge.Target));
+                }
+                else
+                {
+                    var actRow = GetOrCreateRow(edge.Target);
+                    var branchEndResult = ProcessNode(edge.Target, actRow, transition, BranchContext.Selection, false, i, branchStopNodeId);
+                    if (branchEndResult.element != null) branchEnds.Add(branchEndResult);
+                }
+
                 i++;
             }
-            return GenerateSelectConvergence(branchEnds, context, branchIndex);
+
+            return GenerateSelectConvergence(branchEnds, context, branchIndex, continuationNode, enclosingStopNodeId);
         }
 
 
-        private (SfcElementBaseCommon element, GraphNode node) GenerateConvergence(List<(SfcElementBaseCommon element, GraphNode node)> branchEnds, BranchContext context, int branchIndex)
+        private (SfcElementBaseCommon element, GraphNode node) GenerateConvergence(List<(SfcElementBaseCommon element, GraphNode node)> branchEnds, BranchContext context, int branchIndex, string localConvergenceId = null, string enclosingStopNodeId = null)
         {
-            var validBranchEnds = branchEnds.Where(be => be.element != null && be.node != null).ToList();
+            var validBranchEnds = branchEnds.Where(be => be.element != null).ToList();
             if (validBranchEnds.Count <= 1) return validBranchEnds.FirstOrDefault();
 
             var convergence = new SimultaneousConvergence
@@ -356,24 +807,40 @@ namespace AutoSfcGenerator.Generator.Helpers
             foreach (var (element, _) in validBranchEnds) Connect(element, convergence);
             _sfcBody.Elements.Add(convergence);
 
-            var commonSuccessors = FindCommonSuccessors(validBranchEnds);
-
-            if (commonSuccessors.Count == 1)
+            GraphNode convergencePointNode = null;
+            if (!string.IsNullOrEmpty(localConvergenceId) && _graph.TryGetValue(localConvergenceId, out var plannedNode))
             {
-                var convergencePointNode = commonSuccessors.First();
-                var actRow = FindRowByUniqueId(convergencePointNode.Id, _sortedRows);
+                convergencePointNode = plannedNode;
+            }
+            else
+            {
+                var commonSuccessors = FindCommonSuccessors(validBranchEnds.Where(be => be.node != null).ToList());
+                if (commonSuccessors.Count == 1)
+                {
+                    convergencePointNode = commonSuccessors.First();
+                }
+            }
+
+            if (convergencePointNode != null)
+            {
                 var transition = CreateTransition(convergence, -1, validBranchEnds.Count, 0);
                 _sfcBody.Elements.Add(transition);
-                return ProcessNode(convergencePointNode, actRow, transition, context, true, branchIndex);
+
+                if (enclosingStopNodeId != null && convergencePointNode.Id == enclosingStopNodeId)
+                {
+                    return (transition, convergencePointNode);
+                }
+
+                var actRow = GetOrCreateRow(convergencePointNode);
+                return ProcessNode(convergencePointNode, actRow, transition, context, true, branchIndex, enclosingStopNodeId);
             }
 
             return (convergence, null);
         }
 
-        private (SfcElementBaseCommon element, GraphNode node) GenerateSelectConvergence(List<(SfcElementBaseCommon element, GraphNode node)> branchEnds, BranchContext context, int branchIndex)
+        private (SfcElementBaseCommon element, GraphNode node) GenerateSelectConvergence(List<(SfcElementBaseCommon element, GraphNode node)> branchEnds, BranchContext context, int branchIndex, GraphNode continuationNode = null, string enclosingStopNodeId = null)
         {
-            //var validBranchEnds = branchEnds.Where(be => be.element != null && be.node != null).ToList();
-            var validBranchEnds = branchEnds.Where(be => be.node != null).ToList();
+            var validBranchEnds = branchEnds.Where(be => be.element != null).ToList();
             if (validBranchEnds.Count <= 1) return validBranchEnds.FirstOrDefault();
 
             var selectConvergence = new SelectionConvergence
@@ -383,24 +850,24 @@ namespace AutoSfcGenerator.Generator.Helpers
                 ConnectionPointOuts = new InVariableOutputConnectionPoint()
             };
 
+            // Connect all branch ends (both normal transitions and jumpStep elements) to selectionConvergence
             foreach (var (element, _) in validBranchEnds) Connect(element, selectConvergence);
             _sfcBody.Elements.Add(selectConvergence);
 
-            //check no action branch
-            var noActionBranch = branchEnds.Where(be => _convergenceNodeIds.Contains(be.node.Id.ToString())).ToList();
-            var commonSuccessors = FindCommonSuccessors(validBranchEnds);
-            if ((commonSuccessors.Count != 1) && (noActionBranch.Count == 0))
+            if (continuationNode == null)
             {
-                //("Selection convergence failed: No unique common successor.");
-                return (null, null);
+                return (selectConvergence, null);
             }
 
-            GraphNode convergencePointNode, nextNode;
-            if (noActionBranch.Count == 0) { convergencePointNode = branchEnds[1].node; nextNode = FindNextNodes(convergencePointNode).FirstOrDefault(); }
-            else { nextNode = noActionBranch[0].node; }
-            
-            var actRow = FindRowByUniqueId(nextNode.Id, _sortedRows);
-            return ProcessNode(nextNode, actRow, selectConvergence, context, true, branchIndex);
+            // If this inner selection converged at the enclosing divergence's stop node,
+            // return to the enclosing divergence without consuming the stop node here.
+            if (enclosingStopNodeId != null && continuationNode.Id == enclosingStopNodeId)
+            {
+                return (selectConvergence, continuationNode);
+            }
+
+            var actRow = GetOrCreateRow(continuationNode);
+            return ProcessNode(continuationNode, actRow, selectConvergence, context, true, branchIndex, enclosingStopNodeId);
         }
 
         private HashSet<GraphNode> FindCommonSuccessors(List<(SfcElementBaseCommon element, GraphNode node)> nodes)
@@ -417,7 +884,9 @@ namespace AutoSfcGenerator.Generator.Helpers
         private List<GraphNode> FindNextNodes(GraphNode currentNode, bool checkProcessed = true)
         {
             if (currentNode == null) return new List<GraphNode>();
-            var query = currentNode.OutgoingEdges.Select(e => e.Target);
+            var query = currentNode.OutgoingEdges
+                .Where(e => !IsJumpOrBackEdge(currentNode, e))
+                .Select(e => e.Target);
             if (checkProcessed)
             {
                 query = query.Where(next => !_processedNodes.Contains(next.Id) && !_createdSteps.ContainsKey(next.Id));
@@ -593,6 +1062,7 @@ namespace AutoSfcGenerator.Generator.Helpers
             var initStep = CreateAndRegisterStep(InitialStepName, "init step", actionCode, true, null);
             initStep.LocalId = "0";
             _sfcBody.Elements.Add(initStep);
+            RegisterCreatedStep(InitialStepName, initStep);
 
             var transition = CreateTransition(initStep, -1, 0, 0);
             _sfcBody.Elements.Add(transition);
@@ -605,14 +1075,31 @@ namespace AutoSfcGenerator.Generator.Helpers
             var lastElement = FindLastSfcElement();
             var initialStep = _sfcBody.Elements.OfType<SfcStep>().FirstOrDefault(s => s.InitialStep);
 
-            if (lastElement != null && lastElement != initialStep)
+            // Do not append N999 after a terminal JumpStep
+            if (lastElement == null || lastElement == initialStep || lastElement is JumpStep) return;
+
+            SfcElementBaseCommon previousForFinish;
+            if (lastElement is SelectionConvergence || lastElement is SfcTransition)
+            {
+                // SelectionConvergence / Transition connects directly to a Step in IEC 61131-3 SFC
+                previousForFinish = lastElement;
+            }
+            else if (lastElement is SimultaneousConvergence conv)
+            {
+                var convTrans = CreateTransition(conv, -1, conv.ConnectionPointIns.Count, 0);
+                _sfcBody.Elements.Add(convTrans);
+                previousForFinish = convTrans;
+            }
+            else
             {
                 var transition = CreateTransition(lastElement, -1, 0, 0);
                 _sfcBody.Elements.Add(transition);
-
-                var finishStep = CreateAndRegisterStep(FinishStepName, "finish step", DoneActionLine, false, transition);
-                _sfcBody.Elements.Add(finishStep);
+                previousForFinish = transition;
             }
+
+            var finishStep = CreateAndRegisterStep(FinishStepName, "finish step", DoneActionLine, false, previousForFinish);
+            _sfcBody.Elements.Add(finishStep);
+            RegisterCreatedStep(FinishStepName, finishStep);
         }
 
         private void AddJumpStepIfNeeded()
@@ -622,22 +1109,10 @@ namespace AutoSfcGenerator.Generator.Helpers
             var lastElement = FindLastSfcElement();
             var initialStep = _sfcBody.Elements.OfType<SfcStep>().FirstOrDefault(s => s.InitialStep);
 
-            if (lastElement != null && lastElement != initialStep)
-            {
-                var transition = CreateTransition(lastElement, -1, 0, 0);
-                _sfcBody.Elements.Add(transition);
+            // Do not append another jump if the flow already terminates in a JumpStep
+            if (lastElement == null || lastElement == initialStep || lastElement is JumpStep) return;
 
-                var jumpStep = new JumpStep
-                {
-                    LocalId = GetNextLocalId(),
-                    TargetName = InitialStepName,
-                    Position = new Position(),
-                    AddData = new AddData()
-                };
-                jumpStep.AddData.DataElements.Add(CreateSfcJumpStepData(jumpStep.TargetName));
-                Connect(transition, jumpStep);
-                _sfcBody.Elements.Add(jumpStep);
-            }
+            CreateJumpStep(lastElement, null, -1);
         }
 
         private SfcElementBaseCommon FindLastSfcElement()
@@ -707,12 +1182,16 @@ namespace AutoSfcGenerator.Generator.Helpers
             if (bmk.ToUpper().Contains("SQS") || bmk.ToUpper().Contains("SQC"))
             {
                 int pointIdx = bmk.IndexOf(".");
-                string first = bmk.Substring(0, pointIdx) ;
-                string second = bmk.Substring(pointIdx + 1);
-                string actSecond = second.Replace(first+ "_", "");
                 if (pointIdx > 0)
                 {
+                    string first = bmk.Substring(0, pointIdx);
+                    string second = bmk.Substring(pointIdx + 1);
+                    string actSecond = second.Replace(first + "_", "");
                     ActualBmk = first + "." + actSecond;
+                }
+                else
+                {
+                    ActualBmk = bmk;
                 }
             }
             else
@@ -877,7 +1356,7 @@ namespace AutoSfcGenerator.Generator.Helpers
             return data;
         }
 
-        public static DataElement CreateSfcDivergenceData(string elementName)
+        public static DataElement CreateSfcDivergenceData(string elementName, bool isSimultaneous = true)
         {
             var data = new DataElement
             {
@@ -887,7 +1366,7 @@ namespace AutoSfcGenerator.Generator.Helpers
             };
             data.attributes.AttributeItems.Add(new AttributeItem { Guid = PlcopenXmlGuids.ElementNameExpression, Value = elementName });
             data.attributes.AttributeItems.Add(new AttributeItem { Guid = PlcopenXmlGuids.EnableLimit, Value = "FALSE" });
-            data.attributes.AttributeItems.Add(new AttributeItem { Guid = PlcopenXmlGuids.simultaneDivergBranch, Value = "TRUE" });
+            data.attributes.AttributeItems.Add(new AttributeItem { Guid = PlcopenXmlGuids.simultaneDivergBranch, Value = isSimultaneous ? "TRUE" : "FALSE" });
             return data;
         }
     }

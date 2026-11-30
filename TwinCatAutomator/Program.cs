@@ -1,5 +1,6 @@
 ﻿using EnvDTE;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -11,12 +12,73 @@ using TCatSysManagerLib;
 
 namespace CreateTwinCATProject
 {
+    /// <summary>
+    /// TwinCAT 工程宿主类型（区分独立 TcXaeShell 与完整 Visual Studio）。
+    /// </summary>
+    public enum TwinCatHostType
+    {
+        Auto,
+        TcXaeShell,
+        VisualStudio
+    }
 
     /// <summary>
     /// 封装所有TwinCAT自动化逻辑的主类。
     /// </summary>
     public class TwinCatAutomator
     {
+        // --- TwinCAT XAE Shell ProgID（独立 Shell） ---
+        public const string ProgIdTcXaeShell2026 = "TcXaeShell.DTE.18.0";     // TcXaeShell (VS 2026, 64-bit, TwinCAT 3.1 Build 4026+)
+        public const string ProgIdTcXaeShell2022 = "TcXaeShell.DTE.17.0";     // TcXaeShell64 (VS 2022, 64-bit, TwinCAT 3.1 Build 4026)
+        public const string ProgIdTcXaeShell2017 = "TcXaeShell.DTE.15.0";     // TcXaeShell (VS 2017, 32-bit, TwinCAT 3.1 Build 4024 / 4026)
+
+        // --- Microsoft Visual Studio ProgID（集成 TwinCAT XAE） ---
+        public const string ProgIdVs2026 = "VisualStudio.DTE.18.0";           // VS 2026 (64-bit, TwinCAT 3.1 Build 4026+)
+        public const string ProgIdVs2022 = "VisualStudio.DTE.17.0";           // VS 2022 (64-bit, TwinCAT 3.1 Build 4026)
+        public const string ProgIdVs2019 = "VisualStudio.DTE.16.0";           // VS 2019 (32-bit, TwinCAT 3.1 Build 4024)
+        public const string ProgIdVs2017 = "VisualStudio.DTE.15.0";           // VS 2017 (32-bit, TwinCAT 3.1 Build 4024)
+        public const string ProgIdVs2015 = "VisualStudio.DTE.14.0";           // VS 2015 (32-bit)
+        public const string ProgIdVs2013 = "VisualStudio.DTE.12.0";           // VS 2013 (32-bit)
+
+        /// <summary>
+        /// 独立 TwinCAT XAE Shell 候选 ProgID（按版本从新到旧，优先匹配 4026）。
+        /// </summary>
+        private static readonly string[] ShellProgIds = new[]
+        {
+            ProgIdTcXaeShell2026,
+            ProgIdTcXaeShell2022,
+            ProgIdTcXaeShell2017
+        };
+
+        /// <summary>
+        /// Visual Studio 候选 ProgID（按版本从新到旧，优先匹配 4026）。
+        /// </summary>
+        private static readonly string[] VisualStudioProgIds = new[]
+        {
+            ProgIdVs2026,
+            ProgIdVs2022,
+            ProgIdVs2019,
+            ProgIdVs2017,
+            ProgIdVs2015,
+            ProgIdVs2013
+        };
+
+        /// <summary>
+        /// 自动匹配顺序（优先 4026 的 64-bit Shell / VS 2022+，再回退到 32-bit Shell 及旧版 VS）。
+        /// </summary>
+        private static readonly string[] AutoProgIds = new[]
+        {
+            ProgIdTcXaeShell2026,
+            ProgIdTcXaeShell2022,
+            ProgIdVs2026,
+            ProgIdVs2022,
+            ProgIdTcXaeShell2017,
+            ProgIdVs2019,
+            ProgIdVs2017,
+            ProgIdVs2015,
+            ProgIdVs2013
+        };
+
         private EnvDTE.DTE dte = null;
         private string solutionPath = @"C:\Temp\MyTwinCATSolution3";
         //private string solutionPath = "";
@@ -24,9 +86,17 @@ namespace CreateTwinCATProject
         private string solutionFullName;
         private string projectName = "MyTwinCATSolution3";
         private const string plcProjectName = "PlcProject";
-        private const string progId = "VisualStudio.DTE.12.0";   //vs2013
-        //private const string progId = "TcXaeShell.DTE.15.0";   //shell 
-        //private const string progId = "VisualStudio.DTE.16.0";   //vs2019
+
+        // 如需强制固定某个版本，可在构造时传入 progId，或将下方默认常量改为对应 ProgId 常量
+        private const string defaultProgId = null;
+        private readonly string specifiedProgId;
+        private readonly TwinCatHostType hostType;
+        private string progId;
+
+        /// <summary>
+        /// 当前实际连接或启动的 DTE ProgID。
+        /// </summary>
+        public string ActiveProgId => this.progId;
 
 
         // --- 新增：用于访问正在运行对象表(ROT)的 P/Invoke 定义 ---
@@ -34,20 +104,85 @@ namespace CreateTwinCATProject
         private static extern int GetRunningObjectTable(int reserved, out IRunningObjectTable prot);
         [DllImport("ole32.dll")]
         private static extern int CreateBindCtx(int reserved, out IBindCtx ppbc);
-        //// --- 将DTE对象设为静态，以便在多次操作中共享 ---
-        //private static EnvDTE.DTE dte = null;
-        ////private const string progId = "TcXaeShell.DTE.15.0";   //shell 
-        //private const string progId = "VisualStudio.DTE.12.0";   //vs2013
-        //private const string progId = "VisualStudio.DTE.14.0";   //vs2015
-        //private const string progId = "VisualStudio.DTE.15.0";   //vs2017
-        //private const string progId = "VisualStudio.DTE.16.0";   //vs2019
 
         /// <summary>
-        /// 构造函数，初始化路径并注册消息过滤器。
+        /// 构造函数，自动检测并匹配本机已安装的 TwinCAT Shell / Visual Studio 版本（兼容 4026 及旧版）。
         /// </summary>
         public TwinCatAutomator()
+            : this(defaultProgId, TwinCatHostType.Auto)
         {
+        }
+
+        /// <summary>
+        /// 构造函数，支持指定具体的 ProgID 或限定宿主类型（TcXaeShell / VisualStudio）。
+        /// </summary>
+        /// <param name="progId">可选：指定具体的 ProgID（例如 "TcXaeShell.DTE.17.0" 或 "VisualStudio.DTE.17.0"）。</param>
+        /// <param name="hostType">可选：限定宿主类型，当 progId 为空时生效。</param>
+        public TwinCatAutomator(string progId, TwinCatHostType hostType = TwinCatHostType.Auto)
+        {
+            this.specifiedProgId = string.IsNullOrWhiteSpace(progId) ? null : progId.Trim();
+            this.hostType = hostType;
             MessageFilter.Register();
+        }
+
+        /// <summary>
+        /// 获取当前配置下的候选 ProgID 列表。
+        /// </summary>
+        private string[] GetCandidateProgIds()
+        {
+            if (!string.IsNullOrEmpty(this.specifiedProgId))
+            {
+                return new[] { this.specifiedProgId };
+            }
+
+            switch (this.hostType)
+            {
+                case TwinCatHostType.TcXaeShell:
+                    return ShellProgIds;
+                case TwinCatHostType.VisualStudio:
+                    return VisualStudioProgIds;
+                default:
+                    return AutoProgIds;
+            }
+        }
+
+        /// <summary>
+        /// 按优先级查找已注册的 DTE ProgID 并创建新实例。
+        /// </summary>
+        private EnvDTE.DTE CreateDteInstance()
+        {
+            string[] candidates = GetCandidateProgIds();
+            List<string> errors = new List<string>();
+
+            foreach (string candidate in candidates)
+            {
+                Type dteType = Type.GetTypeFromProgID(candidate);
+                if (dteType == null)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    Console.WriteLine($"Starting TwinCAT Automation Interface with ProgID: {candidate}");
+                    EnvDTE.DTE instance = (EnvDTE.DTE)Activator.CreateInstance(dteType);
+                    this.progId = candidate;
+                    return instance;
+                }
+                catch (Exception ex)
+                {
+                    errors.Add($"{candidate}: {ex.Message}");
+                    if (!string.IsNullOrEmpty(this.specifiedProgId))
+                    {
+                        throw new InvalidOperationException($"Failed to create DTE instance for specified ProgID '{candidate}': {ex.Message}", ex);
+                    }
+                    Console.WriteLine($"Warning: Failed to launch '{candidate}' ({ex.Message}), trying next available version...");
+                }
+            }
+
+            string tried = string.Join(", ", candidates);
+            string detail = errors.Count > 0 ? $" Errors: {string.Join(" | ", errors)}" : string.Empty;
+            throw new InvalidOperationException($"No registered TwinCAT Shell or Visual Studio DTE ProgID could be started. Checked: {tried}.{detail}");
         }
 
         /// <summary>
@@ -100,8 +235,7 @@ namespace CreateTwinCATProject
 
                 // --- 步骤2：如果未找到，则启动一个全新的实例 ---
                 Console.WriteLine("No instance of the target solution was found, starting a new instance....");
-                Type dteType = Type.GetTypeFromProgID(progId);
-                this.dte = (EnvDTE.DTE)Activator.CreateInstance(dteType);
+                this.dte = CreateDteInstance();
                 this.dte.MainWindow.Visible = true;
                 this.dte.UserControl = true;
 
@@ -382,6 +516,8 @@ namespace CreateTwinCATProject
                 return;
             }
 
+            string[] candidateProgIds = GetCandidateProgIds();
+
             rot.EnumRunning(out enumMoniker);
             enumMoniker.Reset();
             CreateBindCtx(0, out bindCtx);
@@ -391,7 +527,15 @@ namespace CreateTwinCATProject
                 string displayName;
                 moniker[0].GetDisplayName(bindCtx, null, out displayName);
 
-                if (displayName.Contains(progId))
+                if (string.IsNullOrEmpty(displayName))
+                {
+                    continue;
+                }
+
+                string matchedProgId = candidateProgIds.FirstOrDefault(id =>
+                    displayName.IndexOf(id, StringComparison.OrdinalIgnoreCase) >= 0);
+
+                if (matchedProgId != null)
                 {
                     object comObject;
                     rot.GetObject(moniker[0], out comObject);
@@ -401,9 +545,12 @@ namespace CreateTwinCATProject
                     {
                         try
                         {
-                            if (dteInstance.Solution.FullName.Equals(this.solutionFullName, StringComparison.OrdinalIgnoreCase))
+                            string openSolutionFullName = dteInstance.Solution?.FullName;
+                            if (!string.IsNullOrEmpty(openSolutionFullName) &&
+                                openSolutionFullName.Equals(this.solutionFullName, StringComparison.OrdinalIgnoreCase))
                             {
-                                Console.WriteLine($"Successfully connected to the opened one. '{solutionFullName}' TwinCAT instance.");
+                                Console.WriteLine($"Successfully connected to the opened one. '{solutionFullName}' TwinCAT instance ({matchedProgId}).");
+                                this.progId = matchedProgId;
                                 this.dte = dteInstance;
                                 this.dte.MainWindow.Visible = true;
                                 return;
@@ -417,9 +564,41 @@ namespace CreateTwinCATProject
         }
 
 
+        /// <summary>
+        /// 解析 TwinCAT 项目模板路径（兼容 TwinCAT 3.1 Build 4026 的 Program Files 路径及 4024 及更早版本的 C:\TwinCAT 路径）。
+        /// </summary>
+        private static string ResolveProjectTemplatePath()
+        {
+            const string relativeTemplatePath = @"Components\Base\PrjTemplate\TwinCAT Project.tsproj";
+            List<string> candidatePaths = new List<string>();
+
+            string tc3Dir = Environment.GetEnvironmentVariable("TWINCAT3DIR");
+            if (!string.IsNullOrWhiteSpace(tc3Dir))
+            {
+                candidatePaths.Add(Path.Combine(tc3Dir.Trim(), relativeTemplatePath));
+            }
+
+            // TwinCAT 3.1 Build 4026 默认安装路径
+            candidatePaths.Add(Path.Combine(@"C:\Program Files (x86)\Beckhoff\TwinCAT\3.1", relativeTemplatePath));
+            candidatePaths.Add(Path.Combine(@"C:\Program Files\Beckhoff\TwinCAT\3.1", relativeTemplatePath));
+            // TwinCAT 3.1 Build 4024 及更早版本默认安装路径
+            candidatePaths.Add(Path.Combine(@"C:\TwinCAT\3.1", relativeTemplatePath));
+
+            foreach (string path in candidatePaths.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (File.Exists(path))
+                {
+                    return path;
+                }
+            }
+
+            throw new FileNotFoundException(
+                $"TwinCAT project template 'TwinCAT Project.tsproj' was not found. Checked paths: {string.Join("; ", candidatePaths)}");
+        }
+
         private void CreateNewSolutionAndProject(string plcTemplatePath = null)
         {
-            const string projectTemplatePath = @"C:\TwinCAT\3.1\Components\Base\PrjTemplate\TwinCAT Project.tsproj";
+            string projectTemplatePath = ResolveProjectTemplatePath();
             //general
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
             string projectDir = Directory.GetParent(baseDir).Parent.Parent.FullName;
@@ -471,31 +650,64 @@ namespace CreateTwinCATProject
         static int Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
-            var automator = new TwinCatAutomator();
+
+            string specifiedProgId = null;
+            TwinCatHostType hostType = TwinCatHostType.Auto;
+            List<string> positionalArgs = new List<string>();
+
+            foreach (string arg in args)
+            {
+                if (arg.StartsWith("--progid=", StringComparison.OrdinalIgnoreCase))
+                {
+                    specifiedProgId = arg.Substring("--progid=".Length).Trim();
+                }
+                else if (arg.StartsWith("--host=", StringComparison.OrdinalIgnoreCase))
+                {
+                    string hostValue = arg.Substring("--host=".Length).Trim().ToLowerInvariant();
+                    if (hostValue == "shell" || hostValue == "tcxaeshell")
+                    {
+                        hostType = TwinCatHostType.TcXaeShell;
+                    }
+                    else if (hostValue == "vs" || hostValue == "visualstudio")
+                    {
+                        hostType = TwinCatHostType.VisualStudio;
+                    }
+                    else
+                    {
+                        hostType = TwinCatHostType.Auto;
+                    }
+                }
+                else
+                {
+                    positionalArgs.Add(arg);
+                }
+            }
+
+            var automator = new TwinCatAutomator(specifiedProgId, hostType);
 
             try
             {
-                if (args.Length == 0)
+                if (positionalArgs.Count == 0)
                 {
                     Console.WriteLine("Error: Command line arguments are required.");
                     Console.WriteLine("Usage:");
-                    Console.WriteLine("  YourApp.exe init [\"Optional project path\"]");
-                    Console.WriteLine("  YourApp.exe import \"<SFC_XML_The complete path of the file>\"");
+                    Console.WriteLine("  YourApp.exe init [\"Optional project path\"] [\"Optional PLC template path\"] [--host=auto|shell|vs] [--progid=<ProgID>]");
+                    Console.WriteLine("  YourApp.exe import \"<SFC_XML_The complete path of the file>\" [\"Optional project path\"] [--host=auto|shell|vs] [--progid=<ProgID>]");
                     return 1; // 返回错误代码
                 }
 
-                string command = args[0].ToLower();
+                string command = positionalArgs[0].ToLower();
                 switch (command)
                 {
                     case "init":
-                        string customPath = args.Length > 1 ? args[1] : null;
-                        string plcTempPath = args.Length > 1 ? args[2] : null;
+                        string customPath = positionalArgs.Count > 1 ? positionalArgs[1] : null;
+                        string plcTempPath = positionalArgs.Count > 2 ? positionalArgs[2] : null;
                         automator.InitializeEnvironment(customPath, plcTempPath);
                         break;
 
                     case "import":
-                        customPath = args.Length > 1 ? args[1] : null;
-                        string sfcPath = args.Length > 1 ? args[2] : null;
+                        customPath = positionalArgs.Count > 1 ? positionalArgs[1] : null;
+                        string sfcPath = positionalArgs.Count > 2 ? positionalArgs[2] : null;
                         automator.ImportSfcFile(customPath, sfcPath);
                         break;
 

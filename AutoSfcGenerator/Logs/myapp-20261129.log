@@ -1,0 +1,8 @@
+2026-11-29 12:41:02.966 +08:00 [DBG] Hosting starting
+2026-11-29 12:41:05.285 +08:00 [INF] Application started. Press Ctrl+C to shut down.
+2026-11-29 12:41:05.291 +08:00 [INF] Hosting environment: Production
+2026-11-29 12:41:05.292 +08:00 [INF] Content root path: C:\Project\AutoCode\Prog\SampleWpfApp4\AutoSfcGenerator
+2026-11-29 12:41:05.292 +08:00 [DBG] Hosting started
+2026-11-29 13:32:00.223 +08:00 [DBG] Hosting stopping
+2026-11-29 13:32:00.225 +08:00 [INF] Application is shutting down...
+2026-11-29 13:32:00.258 +08:00 [DBG] Hosting stopped
